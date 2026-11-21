@@ -20,7 +20,7 @@
 | Unit | Порт | GPU | Автозапуск | Кто грузит |
 | --- | --- | --- | --- | --- |
 | ailab-openwebui.service | 127.0.0.1:8765 | — | enabled | systemd |
-| ailab-gateway.service | 192.168.88.202:8775 | — | enabled | systemd (единственный LAN-вход) |
+| ailab-gateway.service | 192.0.2.10:8775 | — | enabled | systemd (единственный LAN-вход) |
 | ailab-vllm.service | 127.0.0.1:8000 | GPU 0 | enabled | systemd |
 | ailab-coding (llama) | 127.0.0.1:8081 | GPU 1 | enabled | `lab-model.py autostart` через ailab-models.service |
 | ailab-media-vision.service | 127.0.0.1:8083 | CPU | enabled | systemd |

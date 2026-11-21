@@ -1,6 +1,6 @@
 # onec-mcp
 
-MCP-сервер для 1С:Предприятие 8. Даёт агентам и моделям в ailab-llm чтение и запись базы
+MCP-сервер для 1С:Предприятие 8. Даёт агентам и моделям в llm-host чтение и запись базы
 через стандартный интерфейс OData плюс проведение документов через HTTP-сервис 1С.
 
 Node 20+, ноль зависимостей: `node src/server.mjs` — и всё. Ни `npm install`, ни сборки.
@@ -39,8 +39,8 @@ Node 20+, ноль зависимостей: `node src/server.mjs` — и всё
 ## Установка
 
 ```bash
-scp -r onec-mcp ailab-llm:~/ailab/util/
-ssh ailab-llm 'node --version && node ~/ailab/util/onec-mcp/smoke.mjs'
+scp -r onec-mcp llm-host:~/ailab/util/
+ssh llm-host 'node --version && node ~/ailab/util/onec-mcp/smoke.mjs'
 ```
 
 Самопроверка без живой 1С — `node test-integration.mjs`: поднимает mock-OData на localhost,
