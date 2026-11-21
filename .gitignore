@@ -10,6 +10,14 @@
 # /docs/*
 # !/docs/overview.md
 
+# systemd-конфиги сервера ailab-llm: юниты, drop-in, установщик
+!/systemd/
+/systemd/*
+!/systemd/README.md
+!/systemd/install-autostart.sh
+!/systemd/ailab-vllm.service.d/
+!/systemd/ailab-vllm.service.d/*.conf
+
 # Секреты, настройки окружения и файлы аутентификации
 .env
 .env.*
