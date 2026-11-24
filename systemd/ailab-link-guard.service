@@ -1,0 +1,7 @@
+[Unit]
+Description=3x3090 AI Lab guard for the 1C reader channel
+After=ailab-onec-link.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/ailab/bin/link-guard.sh
