@@ -1,92 +1,42 @@
-# Systemd-юниты 3x3090 AI Lab LLM (Ubuntu, ailab_llm)
+# Пользовательские службы 3x3090 AI Lab
 
-Всё живёт в user-режиме systemd (`~/.config/systemd/user/`), linger для
-`ailab_llm` включён — юниты поднимаются на буте без логина.
+Конфигурации Ubuntu для автозапуска модели, восстановления канала к читателю 1С и повторения замеров 27B. Службы разворачиваются в `~/.config/systemd/user/`. `linger` позволяет запускать их при старте машины до входа пользователя.
 
-## Карта карт
+[К репозиторию](../README.md) · [Текущий статус](../STATUS.md) · [Сборка Ubuntu](../docs/server-setup.md)
 
-| GPU | PCI | Карта | UUID | Движок |
-| --- | --- | --- | --- | --- |
-| GPU 0 | 81:00.0 | Palit RTX 3090 | `GPU-e90cf1fc-81b5-35eb-7366-54f3b9c9afc3` | vLLM manager (Qwen3-14B-AWQ) |
-| GPU 1 | c1:00.0 | ASUS RTX 3090 | `GPU-f9246b7a-b212-935f-4735-b3a0e68bbb24` | coding llama.cpp (27B Q5_K) |
+## Какие службы есть
 
-Дофиксное состояние: оба юнита были запины в один UUID (GPU 1). coding-llama
-занимает ~20.5 ГБ из 24, vLLM с `--gpu-memory-utilization 0.92` в OOM,
-3 рестарта за 5 минут — и unit оставался в failed на каждый бут.
-Фикс — drop-in `70-gpu-pin.conf`: vLLM навсегда на GPU 0, coding-llama на GPU 1.
+| Служба | Роль | Типовой адрес |
+| --- | --- | --- |
+| `ailab-vllm` | Менеджерская модель Qwen3-14B-AWQ, отдельная RTX 3090 | loopback `8000` |
+| `ailab-models` | Одноразовый запуск профилей реестра с `autostart: true` | Порт задаётся в каждом профиле, опыт с 27B использует `8084` |
+| `ailab-coding` | Трёхмодельный роутер llama.cpp. Сохранённая конфигурация от 21 ноября | loopback `8081` |
+| `ailab-media-vision` | Анализ изображений и видео | loopback `8083` |
+| `ailab-openwebui` · `ailab-gateway` | Веб-чат и LAN-шлюз | loopback `8765` и LAN `8775` на проверенном стенде |
+| `ailab-catalog` · `ailab-onec-link` · `ailab-link-guard.timer` | Каталог, SSH-канал и проверка читателя | По настройкам площадки |
+| `ailab-flowise` | Отдельный сервис обработки потоков | loopback `8768` на проверенном стенде |
+| `ailab-comfyui` | Генерация фото и видео | Ручной запуск при доступной VRAM |
 
-## Юниты и автозапуск
+Для 14B и 27B используйте отдельные GPU. Возьмите UUID командой `nvidia-smi -L` и подставьте его в свой `70-gpu-pin.conf`. Пример `ailab-vllm.service` ждёт диск моделей, подхватывает два локальных файла окружения и перезапускается после сбоя. Публичные файлы содержат шаблоны, рабочие зависимости и настройки модели задаются на сервере.
 
-| Unit | Порт | GPU | Автозапуск | Кто грузит |
-| --- | --- | --- | --- | --- |
-| ailab-openwebui.service | 127.0.0.1:8765 | — | enabled | systemd |
-| ailab-gateway.service | 192.0.2.10:8775 | — | enabled | systemd (единственный LAN-вход) |
-| ailab-vllm.service | 127.0.0.1:8000 | GPU 0 | enabled | systemd |
-| ailab-coding (llama-роутер) | 127.0.0.1:8081 | обе, по очереди | enabled | пресет из 3 моделей, `--models-max 1` |
-| ailab-media-vision.service | 127.0.0.1:8083 | CPU | enabled | systemd + ffmpeg для видео |
-| ailab-flowise.service | 127.0.0.1:3000 | CPU | enabled | systemd |
-| ai-hub.service | 127.0.0.1:9443 | — | enabled | systemd |
-| ailab-agent.service | 127.0.0.1:9444 | — | enabled | systemd |
-| ailab-catalog.service | 127.0.0.1:8767 | — | enabled | systemd |
-| ailab-widget.service | 127.0.0.1:8766 | — | enabled | systemd |
-| ailab-trace.service | 127.0.0.1:9090 | — | enabled | systemd |
-| ailab-onec-link.service | — | — | enabled | systemd (SSH-линк до SpaceWeb) |
-| ailab-stage-link.service | — | — | enabled | systemd (SSH-линк до staging) |
-| ailab-comfyui.service | 127.0.0.1:8188 | GPU | **manual** | руками — см. ниже |
+## Применение конфигурации
 
-## Почему ComfyUI не в автозапуске
-
-Обе карты заняты под завязку на буте: vLLM берёт 0.92 × 24 ГБ ≈ 21.8 ГБ
-(GPU 0), coding-llama ~20.5 ГБ (GPU 1). Свободной VRAM-полосы для ComfyUI
-при старте нет — если включить его в default.target, он задушит либо vLLM,
-либо coding-llama. Запуск вручную в окно, когда один из движков не нужен.
-
-LAN-сокеты (`ailab-team-webui-lan.socket`, `ailab-team-comfy-lan.socket`,
-`ailab-owner-comfy-lan.socket`) оставлены disabled: внешний доступ идёт
-через gateway на 8775, сокеты — точечные гейты для отдельных сценариев.
-
-## Роутер чат-моделей (21.11.2026)
-
-`ailab-coding` переведён на роутер: пресет `qwen38-models.ini` из трёх
-моделей (Qwen3.8-Flash-Next, две 27B Q5), `--models-max 1` — в памяти одна,
-запрос к другой автоматически выгружает текущую и грузит нужную.
-Tensor override выгружает экспертов Flash-Next в ОЗУ, поэтому модель живёт
-в связке двух 3090 рядом с vLLM и медиа-юнитом. Обе карты видны юниту через
-`CUDA_VISIBLE_DEVICES` в `ailab-coding.service.d/95-router.conf`.
-
-Установка:
+Подготовьте unit-файлы и файлы окружения для выбранных сервисов. `install-autostart.sh` рассчитан на уже установленный стек. Он применяет закрепление GPU, включает дополнительные службы и перезапускает vLLM. Перед выполнением замените UUID в своей копии drop-in. Установщик из репозитория рассчитан на пользователя службы `ailab_llm`. При другом имени адаптируйте проверку в скрипте.
 
 ```bash
-cp systemd/ailab-coding.service.d/95-router.conf ~/.config/systemd/user/ailab-coding.service.d/
-cp systemd/qwen38-models.ini /srv/models/ailab-content/coding/work/
-cp systemd/ailab-media-vision.service.d/40-ffmpeg.conf ~/.config/systemd/user/ailab-media-vision.service.d/
-systemctl --user daemon-reload
-systemctl --user restart ailab-coding.service ailab-media-vision.service
+bash systemd/install-autostart.sh
+systemctl --user list-units 'ailab-*' --no-pager
 ```
 
-Проверено контрольной генерацией по всем трём моделям со сменой (5,5–12,9 с
-на ответ, до 90 с на первый токен после смены Flash-Next). Детали по RAG,
-видео и голосу — в `docs/chat-model-stack.md`.
-
-## Установка фикса
-
-```bash
-./install-autostart.sh
-```
-
-Скрипт копирует drop-in в `~/.config/systemd/user/ailab-vllm.service.d/`,
-включает flowise/media-vision, делает daemon-reload, сбрасывает failed-счётчик
-и перезапускает vLLM. Идемпотентный — можно гонять повторно.
+Настройки роутера и ffmpeg описаны в [статье о чате и медиа](../docs/chat-model-stack.md). Применяйте конфигурацию роутера на стенде с подходящим размещением моделей. На проверенном сервере `ailab-coding` был выключен, а медиа обслуживался отдельным процессом.
 
 ## Диагностика
 
 ```bash
-# состояние всех юнитов
-systemctl --user list-units 'ailab-*' --no-pager
-
-# почему vLLM упал (OOM виден в трейсах EngineCore)
-journalctl --user -u ailab-vllm -n 50 --no-pager
-
-# кто сколько VRAM держит
+systemctl --user list-timers 'ailab-*' --all
+journalctl --user -u ailab-vllm -u ailab-models -n 50 --no-pager
 nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv
+curl --fail http://127.0.0.1:8000/health
 ```
+
+`ailab-models` может оставаться в `active (exited)` после выполнения команды автозапуска. Проверяйте порт нужного профиля и его лог. Для 27B шаги приведены в [руководстве по замерам](tuning-27b/README.md), для SSH-канала — в [инструкции по восстановлению 1С](../docs/manager-link-recovery.md).
