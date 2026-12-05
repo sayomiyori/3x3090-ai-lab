@@ -28,7 +28,7 @@
 
 ---
 
-**3x3090 AI Lab** 是一份完整的生产级本地 AI 服务器工程实践与工具集，运行在 **Ubuntu 24.04 + AMD EPYC 7543 + Supermicro H12SSL-i + 三张 RTX 3090（72 GiB 显存）** 上。
+**3x3090 AI Lab** 是一份完整的生产级本地 AI 服务器工程实践与工具集，运行在 **Ubuntu 24.04 + AMD EPYC 7543（128 条 PCIe 4.0 通道，三卡满速 Gen4 ×16）+ Supermicro H12SSL-i + 512 GB DDR4 内存（Linux 可用 `503 GiB`）+ 三张 RTX 3090（72 GiB 显存）** 上，内置 **GPU Mutex 动态调度器（`gpu-manager`）**，支持在 `1+1+1` 独立服务、`2+1`（规避 `vLLM TP=3` KV 头无法整除限制）与 `3× GPU llama.cpp + NCCL` 之间安全切换。
 
 本仓库记录了从零搭建物理服务器的完整路线：从 NVMe 存储与 `systemd` 守护、**1C:Enterprise 8 MCP 服务器（OData + COM）**、**Open WebUI** 多模态工作站和 **Qdrant 混合 RAG**，到刷写 **ASUS TUF RTX 3090 VBIOS（`AS15 → AS41`）** 开启 **32 GiB ReBAR**、在 **QEMU/KVM VFIO Q35 虚拟机** 中解锁 **无 NVLink 的六向 PCIe P2P（NCCL AllReduce 24.71 GB/s，较 SHM 提升 7.9×）**，以及通过 **llama.cpp 张量并行 + NCCL** 将 **Qwen3.8 Flash Next（93.67 GB MoE）** 推至 **80.72 tok/s（16K）** 和 **70.26 tok/s（128K）**。
 

@@ -50,9 +50,9 @@
 
 ---
 
-**3x3090 AI Lab** is an open, hardware-verified **self-hosted LLM & homelab AI server** blueprint and production toolkit running **3× RTX 3090 (72 GiB VRAM)** on **Ubuntu 24.04 + AMD EPYC 7543 + Supermicro H12SSL-i**.
+**3x3090 AI Lab** is an open, hardware-verified **self-hosted AI lab & local LLM infrastructure** blueprint and production toolkit running **3× RTX 3090 (72 GiB VRAM)** on **Ubuntu 24.04 + AMD EPYC 7543 (128 PCIe 4.0 lanes) + Supermicro H12SSL-i + 512 GB DDR4 RAM (`503 GiB` usable in Linux)**.
 
-It documents the complete real-world path to maximize **tokens per second (TPS)** and reliability — from bare-metal Ubuntu setup, **ERP / 1C:Enterprise 8 MCP integration (OData + COM + BSL HTTP service)**, **Open WebUI** coding & multimodal workspaces (`num_ctx`, Context Compaction, Vision, `faster-whisper`), and **Hybrid Qdrant RAG** (`BM25 + MiniLM + RRF`), all the way to **Zagitta `gpu-unlock`** (`initramfs`, `350 W`), flashing an **ASUS TUF RTX 3090 VBIOS (`AS15 → AS41`)** for **32 GiB ReBAR**, unlocking **6-direction PCIe P2P without NVLink in a QEMU/KVM VFIO Q35 VM (`24.71 GB/s` NCCL AllReduce — 7.9× over SHM)**, and running **Qwen3.8 Flash Next (93.67 GB MoE)** with **llama.cpp Tensor Parallelism + Flash Attention + NCCL** at **80.72 tok/s (16K)** and **70.26 tok/s (128K)**.
+It documents the complete real-world path to maximize **tokens per second (TPS)** and multi-GPU utilization without Kubernetes bloat — from bare-metal Ubuntu setup (starting as a 2-GPU pilot and scaling to 3 GPUs), **GPU Mutex & live VFIO orchestration (`gpu-manager`)**, **OpenAI-compatible AI Gateway & `traceproxy` (`ai-hub`)**, **ERP / 1C:Enterprise 8 MCP integration (OData + COM + BSL HTTP service)**, **Open WebUI** coding & multimodal workspaces (`num_ctx`, Context Compaction, Vision, `faster-whisper`), and **Hybrid Qdrant RAG** (`BM25 + MiniLM + RRF`), all the way to **Zagitta `gpu-unlock`** (`initramfs`, `350 W`), flashing an **ASUS TUF RTX 3090 OC VBIOS (`AS15 → AS41`)** for **32 GiB ReBAR**, unlocking **6-direction PCIe P2P without NVLink in an isolated QEMU/KVM VFIO Q35 VM (`24.71 GB/s` NCCL AllReduce — 7.9× over SHM)**, and running **Qwen3.8 Flash Next (93.67 GB MoE)** with **llama.cpp Tensor Parallelism + Flash Attention + NCCL** at **80.72 tok/s (16K)** and **70.26 tok/s (128K)**.
 
 > [!TIP]
 > All throughput numbers, latencies, and VRAM peaks below come from repeatable runs on the physical `3× RTX 3090` server, paired with `62` offline unit and integration tests you can run on any laptop in seconds.
@@ -141,7 +141,7 @@ All charts below are rendered directly from verified server measurements. For in
 
 ## <img src="assets/icons/architecture.svg" width="22" height="22" align="absmiddle" alt="" /> System Architecture
 
-The server runs on **AMD EPYC 7543 · 503 GiB RAM · Supermicro H12SSL-i · 3× RTX 3090 (72 GiB VRAM)** and dynamically switches between **Production Split Mode** (3 independent workloads) and **3-GPU VFIO NCCL Mode** (one unified 93.67 GB MoE model with 6-direction PCIe P2P).
+The server runs on **AMD EPYC 7543 (32C/64T, 128 PCIe 4.0 CPU lanes) · 512 GB DDR4 RAM (`503 GiB` OS-visible) · Supermicro H12SSL-i (rev 1.10, BIOS 3.3) · 3× RTX 3090 (72 GiB VRAM)** and dynamically switches via a signed **GPU Mutex / Lease Orchestrator (`local-llm/gpu-manager`)** between **Production Split Mode** (`1+1+1` independent services on bare-metal Ubuntu) and **3-GPU VFIO NCCL Mode** (one unified 93.67 GB MoE model with verified 6-direction PCIe P2P).
 
 ```mermaid
 flowchart LR
@@ -195,6 +195,28 @@ flowchart LR
     class G0,G1,G2,VM green
     class ONEC,QDRANT purple
 ```
+
+### Hardware Platform, PCIe 4.0 Topology &amp; 3× RTX 3090 Execution Modes
+
+**Why Server EPYC / HEDT Matters for 3× RTX 3090:** Consumer desktop platforms (`AM4/AM5`, `LGA1700`) expose only `16–20` CPU PCIe lanes, forcing a third GPU onto a chipset `PCIe 3.0/4.0 ×4` link that bottlenecks `NCCL` collectives and tensor splits. On **AMD EPYC 7543 + Supermicro H12SSL-i**, all three RTX 3090s sit on dedicated CPU root ports at full **`PCIe Gen4 ×16`**:
+
+| GPU Index | Physical Slot &amp; Card | PCIe Link (Load) | Active `BAR1` (ReBAR) | CPU Root Complex Topology | Short-Load Snapshot (`350 W` Cap) |
+| :---: | :--- | :---: | :---: | :--- | :---: |
+| **`GPU 0`** | `SLOT7` · ASUS TUF RTX 3090 OC (`10DE:2204` / Subsys `1043:87B3`, flashed `AS15 → AS41`) | `Gen4 ×16` | `32 GiB` | Shared with `SLOT1` (`PHB` to `GPU 1`) | `56 °C` · `304 W` |
+| **`GPU 1`** | `SLOT1` · Palit RTX 3090 (VBIOS `*A7`) | `Gen4 ×16` | `32 GiB` | Shared with `SLOT7` (`PHB` to `GPU 0`) | `48 °C` · `287 W` |
+| **`GPU 2`** | `SLOT3` · ASUS RTX 3090 (VBIOS `*B4`) | `Gen4 ×16` | `32 GiB` | Separate root complex (`NODE` to `GPU 0/1`) | `58 °C` · `304 W` |
+
+> **Telemetry & Measurement Scope:** [`local-llm/gpu-status`](local-llm/gpu-status) reads `libnvidia-ml.so.1` (`NVML`) directly via `ctypes` (no `nvidia-smi` fork stalls under load), decodes hardware throttle bitmasks (`power-cap`, `hw-slowdown`, `sw-thermal`, `hw-thermal`, `power-brake`), and caches PCI bus presence for 72h to catch **`Xid 79` (`GPU has fallen off the bus`)** drops immediately. Temperatures and wattages above are end-of-short-benchmark snapshots at the `350 W` cap (`gpu-unlock 2.0.0` active, `0` `Xid`/`AER` errors); `210–250 W` power-limit efficiency curves and multi-hour GDDR6X backplate `Tjunction` soak tests were not measured in this series.
+
+**Solving the Odd 3-GPU (`72 GiB`) Problem & the `vLLM TP=3` KV-Head Trap:**
+Unlike 2-GPU or 4-GPU rigs, running `vLLM` or `SGLang` with `--tensor-parallel-size 3` (`TP=3`) fails on most models because `num_key_value_heads` (`2, 4, 8, 16`) is **not divisible by 3**. Here is how 3× RTX 3090 architectures handle this in practice:
+
+| 3× 3090 Layout | Engine / Mechanism | Status in This Repo | When to Choose It |
+| :--- | :--- | :--- | :--- |
+| **`1 + 1 + 1` Workers + GPU Mutex** | `vLLM` (`GPU 0`) + `llama.cpp` (`GPU 1`) + `ComfyUI` (`GPU 2`) via `gpu-manager` + `ai-hub` Gateway | **Active default on host** | Zero contention between concurrent ERP API traffic (`14B`), coding/agents (`27B MTP`), and image/video/3D jobs. |
+| **`3-GPU` Tensor Parallel + NCCL** | `llama-server --split-mode tensor --tensor-split 1,1,1` + `GGML_CUDA_ALLREDUCE=nccl` in `VFIO Q35 VM` | **Verified (`80.72` / `70.26 tok/s`)** | `llama.cpp` splits 3-GPU tensors without power-of-two head limits — ideal for `70B–100B+` MoE (`Qwen3.8 Flash Next` `93.67 GB`) up to `128K`. |
+| **`3-GPU` Layer / Pipeline Split** | `llama.cpp --split-mode layer` on host (or `vLLM --pipeline-parallel-size 3`) | **Verified (`66.46` / `35.87 tok/s` layer)** | Works on bare-metal Ubuntu without P2P or VFIO, allows `q8_0` KV cache, and gives faster cold `TTFT` at `128K` (`51.98 s`). |
+| **`2 + 1` Asymmetric Split (`TP=2` + `1`)** | `vLLM --tensor-parallel-size 2` on `PHB` pair (`SLOT7 + SLOT1`, `48 GiB`) + `GPU 2` (`24 GiB`) worker | **Supported via UUID pinning** | Best way to serve dense `32B–72B` AWQ/GPTQ in `vLLM`/`SGLang` (`KV heads` divide cleanly by `2`) while keeping `GPU 2` for RAG/draft/media. |
 
 ### Universal Practical Example (Live Inventory / ERP Tool Call)
 
@@ -270,8 +292,9 @@ Quick reference for the most frequently searched self-hosted multi-GPU, TPS opti
 
 | Topic / Exact Error | Verified Root Cause &amp; Working Fix | Source |
 | :--- | :--- | :--- |
-| **3× RTX 3090 without NVLink** (`nvidia-smi topo -p2p` = `CNS`, `cuDeviceCanAccessPeer` = `0` under Linux `IOMMU`) | Pass all 3 GPUs into a **QEMU/KVM Q35 + OVMF + VFIO** guest (256 GiB MMIO64), enable **32 GiB BAR1 (ReBAR)** on all 3 cards, load `aikitoria` open kernel module `610.57.04`, set `NCCL_P2P_LEVEL=SYS` + `GGML_CUDA_P2P=1` → **24.71 GB/s** AllReduce (7.9× SHM). | [`three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md) |
-| **`mapping of buffer object failed`** in `cudaDeviceEnablePeerAccess` / NCCL **`CUDA error 205`** | One card (`ASUS TUF OC`) shipped with VBIOS `AS15` capping BAR1 at `256 MiB`; flashing official `AS41` unlocked `32 GiB BAR1` and fixed 6/6 P2P directions (`NCCL_CUMEM_ENABLE=0` worked around SHM error 205 before flashing). | [`three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md) |
+| **3× RTX 3090 without NVLink** (`nvidia-smi topo -p2p` = `CNS`, `cuDeviceCanAccessPeer` = `0` under Linux `IOMMU` vs `tinygrad` bare-metal patches) | Bare-metal `H12SSL-i` + `580.178.04` blocks P2P (`CNS`), and bare-metal patched drivers across EPYC root complexes risk zeroed transfers / `Xid 79`. Isolating all 3 GPUs inside a **QEMU/KVM Q35 + OVMF + VFIO** guest (`256 GiB MMIO64`, **32 GiB BAR1**, `aikitoria` open kernel module `610.57.04`, `NCCL_P2P_LEVEL=SYS`, `GGML_CUDA_P2P=1`) passes 6/6 `owner_verify` checks at **24.71 GB/s** (7.9× SHM) while keeping the Ubuntu host on stock drivers. | [`three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md) |
+| **`vLLM` / `SGLang` `TP=3` fails** (`num_key_value_heads must be divisible by tensor parallel size`) on **3× RTX 3090** | Standard GQA models use `2, 4, 8, or 16` KV heads (`% 3 != 0`). Use **`llama.cpp --split-mode tensor` + `NCCL`** for unified 3-GPU inference, **`2+1` split** (`vLLM --tensor-parallel-size 2` on the `SLOT7+SLOT1` `PHB` pair + `GPU 2` for RAG/media), or `vLLM --pipeline-parallel-size 3`. | [`three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md) · [`systemd/README.md`](systemd/README.md) |
+| **`mapping of buffer object failed`** in `cudaDeviceEnablePeerAccess` / NCCL **`CUDA error 205`** (+ VBIOS safety) | `ASUS TUF OC` in `SLOT7` shipped with VBIOS `AS15` (`256 MiB` BAR1 cap). After dumping full `1 MiB` EEPROM (`IS25WP080`) and matching exact PCI/Subsystem ID `10DE:2204` / `1043:87B3` + Board `0x023E` + PPID `TUF-RTX3090-O24G-2I3S`, official `RTX3090_V4.exe` (`AS15 → AS41`) unlocked `32 GiB BAR1` (`NCCL_CUMEM_ENABLE=0` bypassed SHM error 205 before flashing; **never flash without matching exact SKU/Subsystem ID**). | [`three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md) |
 | **`llama.cpp` warning: `model has unused tensor blk.64.nextn.*`** (Boost TPS without a draft model) | Qwen3.5/3.8 GGUFs ship a built-in MTP head. Pass `--spec-type draft-mtp --spec-draft-n-max 3` + `--flash-attn on` → **38.5 → 70.2 tok/s** code (+82%) and **38.3 → 83.9 tok/s** JSON tool calls (+119%). | [`llm-speed-27b.md`](docs/benchmarks/llm-speed-27b.md) |
 | **Zagitta `gpu-unlock` on RTX 3090** (Linux `initramfs`, `350 W`) | Loads before stock NVIDIA driver via GRUB `gpu_unlock.targets=all`; adds **+6.9%** heavy prefill TPS (`781.4 → 835.6 tok/s` at 101K tokens) with instant GRUB rollback. | [`long-context-27b.md`](docs/benchmarks/long-context-27b.md) |
 | **vLLM `FP8 KV` cache fails on RTX 3090 (`SM 8.6`)** &amp; VRAM headroom | Triton rejects FP8 KV cache on Ampere `SM 8.6` and FlashInfer requires `nvcc`. Keep FP16 KV + Flash Attention + `--enable-prefix-caching` + `--gpu-memory-utilization 0.82` → saves **2,402 MiB VRAM** at **30/30** accuracy. | [`tuning-manager-14b.md`](docs/benchmarks/tuning-manager-14b.md) |
@@ -284,9 +307,16 @@ Quick reference for the most frequently searched self-hosted multi-GPU, TPS opti
 ## <img src="assets/icons/faq.svg" width="22" height="22" align="absmiddle" alt="" /> Technical FAQ
 
 <details>
-<summary><strong>Can you enable PCIe P2P on 3× RTX 3090 without NVLink on Supermicro H12SSL-i (AMD EPYC 7543)?</strong></summary>
+<summary><strong>Can you enable PCIe P2P on 3× RTX 3090 without NVLink on Supermicro H12SSL-i — and why use a VFIO Q35 VM instead of a bare-metal patched driver?</strong></summary>
 
-Yes — inside a **QEMU/KVM Q35 + OVMF + VFIO** Linux guest with **32 GiB BAR1 (Resizable BAR)** enabled on all three cards, a 256 GiB MMIO64 window, the modified open NVIDIA kernel module (`610.57.04` / aikitoria patch), and `NCCL_P2P_LEVEL=SYS`. All 6 directional `owner_verify` memory checks passed with 0 errors and NCCL 2.27.5 AllReduce jumped from **3.14 GB/s (SHM)** to **24.71 GB/s (7.9×)**. One card (`ASUS TUF RTX 3090 OC` in `SLOT7`) shipped with VBIOS `AS15` (256 MiB BAR1 cap) and required flashing to official `AS41` via `RTX3090_V4.exe` in a single-GPU Windows VM first. Full log: [`docs/benchmarks/three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md).
+Yes — inside an isolated **QEMU/KVM Q35 + OVMF + VFIO** Linux guest with **32 GiB BAR1 (Resizable BAR)** on all three cards, a 256 GiB MMIO64 window, the modified open NVIDIA kernel module (`610.57.04`, `aikitoria` fork of `open-gpu-kernel-modules`), and `NCCL_P2P_LEVEL=SYS`. On bare-metal `H12SSL-i`, stock driver `580.178.04` + EPYC `IOMMU` blocks P2P (`CNS`), and community bare-metal P2P patches (`tinygrad` / `aikitoria`) across EPYC root complexes (`PHB` + `NODE`) have reported zero-filled transfers and hangs. Running P2P inside the disposable VFIO VM passed all 6 directional `owner_verify` receiver checks (**24.71 GB/s** NCCL AllReduce vs **3.14 GB/s** SHM, **7.9×**) while keeping the bare-metal Ubuntu 24.04 host 100% stock. **VBIOS safety note:** one card (`ASUS TUF RTX 3090 OC` in `SLOT7`) required updating `AS15 → AS41` via official `RTX3090_V4.exe` — only perform VBIOS updates after backing up the full `1 MiB` EEPROM via `NVFlash` and confirming exact PCI ID (`10DE:2204`), Subsystem ID (`1043:87B3`), Board ID (`0x023E`), and hardware Dual-BIOS switch. Full log: [`docs/benchmarks/three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md).
+
+</details>
+
+<details>
+<summary><strong>Why does <code>vLLM --tensor-parallel-size 3</code> (TP=3) fail on 3× RTX 3090, and how should you split 72 GiB VRAM?</strong></summary>
+
+In `vLLM` and `SGLang`, `TP=3` requires attention and KV head counts (`num_key_value_heads`, typically `2, 4, 8, or 16`) to divide evenly by `3`. On a 3× RTX 3090 server you have three clean alternatives: (1) **`1+1+1` independent workers** orchestrated by our `gpu-manager` mutex (`vLLM` 14B + `llama.cpp` 27B + `ComfyUI`), (2) **unified 3-GPU `llama.cpp` Tensor Parallelism + NCCL** (`--split-mode tensor --tensor-split 1,1,1`), which has no power-of-two KV-head restriction and reaches **80.72 / 75.30 / 70.26 tok/s** on 93.67 GB MoE, or (3) **`2+1` asymmetric split** (`vLLM --tensor-parallel-size 2` pinned to the same-root-complex `SLOT7 + SLOT1` `PHB` pair for `48 GiB`, leaving `GPU 2` for RAG/draft/media) or `vLLM --pipeline-parallel-size 3`.
 
 </details>
 

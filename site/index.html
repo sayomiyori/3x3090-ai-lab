@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>3x3090 AI Lab · Self-Hosted 3× RTX 3090 AI Server, PCIe P2P + NCCL &amp; Benchmarks</title>
-  <meta name="description" content="Hardware-verified 3x RTX 3090 (72 GiB VRAM) self-hosted LLM &amp; homelab AI server on Ubuntu 24.04 &amp; Supermicro H12SSL-i: 6-direction PCIe P2P without NVLink (24.71 GB/s NCCL), llama.cpp Tensor Parallelism &amp; Flash Attention (80.72 tokens per second), Qwen3.8-27B built-in MTP (83.9 tok/s), Zagitta gpu-unlock, vLLM prefix caching, 1C:Enterprise MCP, Open WebUI coding setup, and Qdrant Hybrid RAG." />
-  <meta name="keywords" content="3x RTX 3090, local AI server, self-hosted LLM, homelab, tokens per second, TPS optimization, PCIe P2P without NVLink, NCCL AllReduce, NCCL_P2P_LEVEL=SYS, NCCL_CUMEM_ENABLE=0, mapping of buffer object failed, cuDeviceCanAccessPeer, llama.cpp tensor parallelism, Flash Attention, ReBAR 32GB BAR1, ASUS TUF RTX 3090 VBIOS AS41, VFIO Q35 passthrough, IOMMU, Supermicro H12SSL-i, AMD EPYC 7543, Qwen3.8 Flash Next, MTP speculative decoding, unused tensor blk.64.nextn, Zagitta gpu-unlock initramfs 350W, vLLM AWQ prefix caching gpu-memory-utilization SM 8.6 FP8 KV, Open WebUI num_ctx Context Compaction prompt is too long, 1C Enterprise MCP OData COM BSL, Qdrant Hybrid RAG BM25 MiniLM RRF, systemd-socket-proxyd, ComfyUI" />
+  <meta name="description" content="Hardware-verified 3x RTX 3090 (72 GiB VRAM) self-hosted AI lab &amp; local LLM infrastructure on Ubuntu 24.04, AMD EPYC 7543 (128 PCIe 4.0 lanes, 3x Gen4 x16), Supermicro H12SSL-i &amp; 512 GB DDR4 RAM (503 GiB usable): GPU Mutex orchestrator (1+1+1, 2+1 TP=2 bypassing vLLM TP=3 KV-head limits, 3-GPU NCCL), 6-direction PCIe P2P without NVLink (24.71 GB/s NCCL), llama.cpp Tensor Parallelism &amp; MTP (80.72 / 83.9 tok/s), Zagitta gpu-unlock, 1C:Enterprise MCP, Open WebUI &amp; Qdrant Hybrid RAG." />
+  <meta name="keywords" content="3x RTX 3090, triple RTX 3090, 72GB VRAM, 512GB DDR4 RAM, local AI server, self-hosted AI lab, sovereign AI stack, local LLM infrastructure, homelab AI workstation, GPU mutex, GPU orchestration, vLLM TP=3 KV heads divisible by 3, 2+1 GPU split TP=2, tokens per second, TPS optimization, PCIe P2P without NVLink, tinygrad open-gpu-kernel-modules vs VFIO Q35, Xid 79 GPU fallen off the bus, NCCL AllReduce, NCCL_P2P_LEVEL=SYS, NCCL_CUMEM_ENABLE=0, mapping of buffer object failed, cuDeviceCanAccessPeer, llama.cpp tensor parallelism, Flash Attention, ReBAR 32GB BAR1, ASUS TUF RTX 3090 VBIOS AS41 1043:87B3, VFIO Q35 passthrough, IOMMU, Supermicro H12SSL-i, AMD EPYC 7543 128 PCIe 4.0 lanes, Qwen3.8 Flash Next, MTP speculative decoding, unused tensor blk.64.nextn, Zagitta gpu-unlock initramfs 350W, vLLM AWQ prefix caching gpu-memory-utilization SM 8.6 FP8 KV, Open WebUI num_ctx Context Compaction prompt is too long, 1C Enterprise MCP OData COM BSL, Qdrant Hybrid RAG BM25 MiniLM RRF, systemd-socket-proxyd, ComfyUI" />
   <link rel="canonical" href="https://sayomiyori.github.io/3x3090-ai-lab/" />
   <link rel="sitemap" type="application/xml" title="Sitemap" href="https://sayomiyori.github.io/3x3090-ai-lab/sitemap.xml" />
 
@@ -55,10 +55,18 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "How to enable PCIe P2P on 3x RTX 3090 without NVLink on Supermicro H12SSL-i (EPYC 7543)?",
+            "name": "How to enable PCIe P2P on 3x RTX 3090 without NVLink on Supermicro H12SSL-i (EPYC 7543) — VFIO Q35 VM vs bare-metal patched drivers?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Pass all three RTX 3090 GPUs into a QEMU/KVM Q35 + OVMF + VFIO Linux VM with 256 GiB MMIO64 aperture and 32 GiB BAR1 (ReBAR) enabled on every card (flashing ASUS TUF VBIOS AS15 to AS41 fixes mapping of buffer object failed). Load aikitoria open kernel module 610.57.04 and set NCCL_P2P_LEVEL=SYS and GGML_CUDA_P2P=1: all 6 owner_verify checks pass and NCCL 2.27.5 AllReduce hits 24.71 GB/s (7.9x over SHM)."
+              "text": "On bare-metal H12SSL-i, stock driver 580.178.04 + EPYC IOMMU blocks P2P (CNS), and bare-metal patched drivers across root complexes risk zeroed transfers. Passing all three RTX 3090 GPUs into an isolated QEMU/KVM Q35 + OVMF + VFIO Linux VM (256 GiB MMIO64, 32 GiB BAR1 ReBAR, aikitoria open kernel module 610.57.04, NCCL_P2P_LEVEL=SYS, GGML_CUDA_P2P=1) keeps the host OS stock while passing 6/6 owner_verify checks at 24.71 GB/s NCCL AllReduce (7.9x over SHM). Always back up full 1 MiB EEPROM and match exact PCI Subsystem ID 1043:87B3 before updating ASUS TUF VBIOS AS15 to AS41."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does vLLM --tensor-parallel-size 3 (TP=3) fail on 3x RTX 3090 and should you use 1+1+1 GPU Mutex, 2+1 (TP=2), or llama.cpp 3-GPU NCCL?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "vLLM and SGLang require num_key_value_heads (2, 4, 8, or 16) to divide evenly by tensor_parallel_size, so TP=3 fails on most models. On 3x RTX 3090 (72 GiB VRAM), run 1+1+1 independent workers via gpu-manager GPU Mutex, unified 3-GPU llama.cpp --split-mode tensor + NCCL (80.72 tok/s at 16K, 70.26 tok/s at 128K without power-of-two head limits), or 2+1 split (vLLM TP=2 on the same-root-complex SLOT7+SLOT1 PHB pair + GPU 2 for RAG/ComfyUI)."
             }
           },
           {
@@ -397,7 +405,7 @@
                     <input id="glossary-search" class="search-input" type="search" placeholder="P2P, MTP, VRAM, RAG, MCP..." />
                   </div>
                   <div class="cyber-tabs" role="tablist" aria-label="Glossary category">
-                    <button class="cyber-tab active" data-gcat="all" type="button">All (12)</button>
+                    <button class="cyber-tab active" data-gcat="all" type="button">All (13)</button>
                     <button class="cyber-tab" data-gcat="llm" type="button">LLM &amp; speed</button>
                     <button class="cyber-tab" data-gcat="hw" type="button">GPU &amp; P2P</button>
                     <button class="cyber-tab" data-gcat="rag" type="button">RAG &amp; MCP</button>
@@ -504,6 +512,16 @@
 
                   <div class="acc-item">
                     <button class="acc-trigger" type="button" aria-expanded="false">
+                      <span>Почему на трёх RTX 3090 в vLLM не работает TP=3 и какую схему (1+1+1, 2+1 или llama.cpp NCCL) выбрать?</span>
+                      <span class="acc-chevron">▸</span>
+                    </button>
+                    <div class="acc-panel"><div class="acc-panel-inner"><div class="acc-content">
+                      В <code>vLLM</code> и <code>SGLang</code> число голов внимания <code>num_key_value_heads</code> (<code>2, 4, 8, 16</code>) должно делиться на <code>tensor_parallel_size</code> без остатка, поэтому <code>TP=3</code> падает с ошибкой кратности. На сервере 3× RTX 3090 (72 ГиБ VRAM, все три слота на честных <code>PCIe Gen4 ×16</code> от 128 линий EPYC 7543) рабочими являются три схемы: <strong>1+1+1</strong> через наш <code>gpu-manager</code> (GPU Mutex), <strong>единый 3-GPU режим в <code>llama.cpp</code> с Tensor Parallel + NCCL</strong> (<strong>80,72 / 75,30 / 70,26 ток/с</strong> без ограничения кратности голов) и <strong>асимметричная 2+1</strong> (<code>vLLM --tensor-parallel-size 2</code> на паре <code>SLOT7+SLOT1</code> внутри общего узла <code>PHB</code> + <code>GPU 2</code> под RAG/медиа).
+                    </div></div></div>
+                  </div>
+
+                  <div class="acc-item">
+                    <button class="acc-trigger" type="button" aria-expanded="false">
                       <span>Как настроить Open WebUI и vLLM, чтобы не терять контекст и видеопамять?</span>
                       <span class="acc-chevron">▸</span>
                     </button>
@@ -524,6 +542,7 @@
         <section style="padding:20px 24px;border-top:1px solid rgba(148,165,190,0.28);color:#edf2f8;font-family:monospace;font-size:13px">
           <h2>Verified 3x RTX 3090 Self-Hosted LLM Benchmarks &amp; Niche Fixes</h2>
           <ul>
+            <li>Platform &amp; 3x RTX 3090 Topologies: AMD EPYC 7543 (128 PCIe 4.0 CPU lanes, all 3 cards at full Gen4 x16, avoiding desktop AM4/AM5 x4 bottlenecks), Supermicro H12SSL-i (BIOS 3.3, 32 GiB ReBAR), 512 GB DDR4 RAM (503 GiB usable in Linux), direct NVML telemetry via local-llm/gpu-status (throttle bitmasks &amp; Xid 79 bus-drop cache). Solves the vLLM/SGLang TP=3 KV-head divisibility limit via 1+1+1 GPU Mutex (gpu-manager), unified 3-GPU llama.cpp Tensor Parallel + NCCL, or 2+1 split (vLLM TP=2 on PHB pair SLOT7+SLOT1 + GPU 2 worker).</li>
             <li>3x RTX 3090 Qwen3.8 Flash Next (93.67 GB MoE, llama.cpp Tensor Parallel + NCCL 2.27 + Flash Attention + PCIe P2P without NVLink): 80.72 tok/s at 16K (TTFT 5.02 s), 75.30 tok/s at 64K (23.16 s), 70.26 tok/s at 128K (79.99 s, +95.9% vs Layer Split).</li>
             <li>PCIe P2P without NVLink on Supermicro H12SSL-i (AMD EPYC 7543, Linux IOMMU, VFIO Q35 VM, 32 GiB BAR1 ReBAR, ASUS TUF VBIOS AS15 to AS41 fixing mapping of buffer object failed and cuDeviceCanAccessPeer 0, nvidia-smi topo -p2p CNS): NCCL_P2P_LEVEL=SYS reaches 24.71 GB/s (7.9x over 3.14 GB/s SHM; NCCL_CUMEM_ENABLE=0 avoids CUDA error 205 on SHM).</li>
             <li>1x RTX 3090 Qwen3.8-27B Q5_K built-in MTP (--spec-type draft-mtp --spec-draft-n-max 3, resolving unused tensor blk.64.nextn): 38.5 to 70.2 tokens per second on code (+82%), 38.3 to 83.9 tok/s on JSON tool calls (+119%). Zagitta gpu-unlock (initramfs, 350 W) adds +6.9% prefill at 101K tokens.</li>

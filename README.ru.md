@@ -50,9 +50,9 @@
 
 ---
 
-**3x3090 AI Lab** — открытый инженерный журнал и набор инструментов для **локального AI-сервера (homelab / self-hosted LLM) на трёх RTX 3090 (72 ГиБ VRAM)** на базе **Ubuntu 24.04 + AMD EPYC 7543 + Supermicro H12SSL-i**.
+**3x3090 AI Lab** — открытый инженерный журнал и готовый набор инструментов для **локального AI-сервера (self-hosted AI lab / homelab AI infrastructure) на трёх RTX 3090 (72 ГиБ VRAM)** на базе **Ubuntu 24.04 + AMD EPYC 7543 (128 линий PCIe 4.0) + Supermicro H12SSL-i + 512 ГБ DDR4 (`503 ГиБ` доступно Linux)**.
 
-Здесь по шагам разобрана оптимизация **скорости генерации (TPS / tokens per second)** и эксплуатация всех слоёв: базовая сборка Ubuntu и `systemd`, **MCP-сервер для 1С:Предприятие 8 (OData + COM + HTTP-сервис BSL)**, настройка **Open WebUI** под код (`num_ctx`, Context Compaction, `context-plaque`) и медиа (`Vision + faster-whisper`), **гибридный RAG на Qdrant** (`BM25 + MiniLM + RRF`), разблокировка **Zagitta `gpu-unlock`** (`initramfs`, `350 W`), прошивка **VBIOS ASUS TUF RTX 3090 (`AS15 → AS41`)** ради **32 ГиБ ReBAR**, запуск **PCIe P2P без NVLink в QEMU/KVM VFIO Q35 VM (`24,71 ГБ/с` в NCCL AllReduce — в 7,9× быстрее SHM)** и разгон **Qwen3.8 Flash Next (93,67 ГБ MoE)** с тензорным параллелизмом, **Flash Attention** и **NCCL** до **80,72 ток/с (16K)** и **70,26 ток/с (128K)**.
+Здесь по шагам разобрана оптимизация **скорости генерации (TPS / tokens per second)** и оркестрация трёх карт без тяжёлого Kubernetes: базовая сборка Ubuntu и `systemd` (от пилота на 2 картах до кластера на 3 GPU), **оркестратор GPU Mutex (`gpu-manager`)**, **единый OpenAI-совместимый шлюз и `traceproxy` (`ai-hub`)**, **MCP-сервер для 1С:Предприятие 8 (OData + COM + HTTP-сервис BSL)**, настройка **Open WebUI** под код (`num_ctx`, Context Compaction, `context-plaque`) и медиа (`Vision + faster-whisper`), **гибридный RAG на Qdrant** (`BM25 + MiniLM + RRF`), разблокировка **Zagitta `gpu-unlock`** (`initramfs`, `350 W`), прошивка **VBIOS ASUS TUF RTX 3090 OC (`AS15 → AS41`)** ради **32 ГиБ ReBAR**, запуск **PCIe P2P без NVLink в изолированной QEMU/KVM VFIO Q35 VM (`24,71 ГБ/с` в NCCL AllReduce — в 7,9× быстрее SHM)** и разгон **Qwen3.8 Flash Next (93,67 ГБ MoE)** с тензорным параллелизмом, **Flash Attention** и **NCCL** до **80,72 ток/с (16K)** и **70,26 ток/с (128K)**.
 
 > [!TIP]
 > Все показатели скорости, задержек `TTFT` и пиков `VRAM` ниже получены в воспроизводимых прогонах на физическом стенде `3× RTX 3090`, а `62` модульных и интеграционных теста запускаются локально без видеокарт за несколько секунд.
@@ -141,7 +141,7 @@
 
 ## <img src="assets/icons/architecture.svg" width="22" height="22" align="absmiddle" alt="" /> Архитектура стенда
 
-Сервер на базе **AMD EPYC 7543 · 503 ГиБ ОЗУ · Supermicro H12SSL-i · 3× RTX 3090 (72 ГиБ VRAM)** переключается между **рабочей раскладкой** (три независимых сервиса на отдельных картах) и **режимом Flash Next в VFIO Q35 VM** (все три карты с PCIe P2P + NCCL отдаются одной модели).
+Сервер на базе **AMD EPYC 7543 (32 ядра, 128 линий PCIe 4.0) · 512 ГБ DDR4 (`503 ГиБ` доступно ОС) · Supermicro H12SSL-i (rev 1.10, BIOS 3.3) · 3× RTX 3090 (72 ГиБ VRAM)** переключается через менеджер блокировок **GPU Mutex (`local-llm/gpu-manager`)** между **рабочей раскладкой `1+1+1`** (три независимых сервиса на хосте Ubuntu) и **режимом Flash Next в VFIO Q35 VM** (все три карты с проверенным PCIe P2P + NCCL отдаются одной большой модели).
 
 ```mermaid
 flowchart LR
@@ -195,6 +195,28 @@ flowchart LR
     class G0,G1,G2,VM green
     class ONEC,QDRANT purple
 ```
+
+### Платформа, линии PCIe 4.0 и схемы распределения 3× RTX 3090
+
+**Почему для 3× RTX 3090 выбрана серверная база EPYC, а не десктоп:** массовые платформы (`AM4/AM5`, `LGA1700`) дают всего `16–20` процессорных линий PCIe — третья карта неизбежно уходит на чипсетный `PCIe 3.0/4.0 ×4`, что режет коллективы `NCCL` и тензорный параллелизм. На **AMD EPYC 7543 + Supermicro H12SSL-i** у процессора **128 линий PCIe 4.0**, и все три RTX 3090 работают в прямых процессорных слотах на полных **`PCIe Gen4 ×16`**:
+
+| Индекс GPU | Физический слот и ревизия карты | Шина под нагрузкой | Активный `BAR1` (ReBAR) | Корневой комплекс CPU | Срез короткого теста (лимит `350 Вт`) |
+| :---: | :--- | :---: | :---: | :--- | :---: |
+| **`GPU 0`** | `SLOT7` · ASUS TUF RTX 3090 OC (`10DE:2204` / Subsys `1043:87B3`, прошита `AS15 → AS41`) | `Gen4 ×16` | `32 ГиБ` | Общий со `SLOT1` (`PHB` к `GPU 1`) | `56 °C` · `304 Вт` |
+| **`GPU 1`** | `SLOT1` · Palit RTX 3090 (VBIOS `*A7`) | `Gen4 ×16` | `32 ГиБ` | Общий со `SLOT7` (`PHB` к `GPU 0`) | `48 °C` · `287 Вт` |
+| **`GPU 2`** | `SLOT3` · ASUS RTX 3090 (VBIOS `*B4`) | `Gen4 ×16` | `32 ГиБ` | Отдельный комплекс (`NODE` к `GPU 0/1`) | `58 °C` · `304 Вт` |
+
+> **Телеметрия и границы замеров:** утилита [`local-llm/gpu-status`](local-llm/gpu-status) читает `libnvidia-ml.so.1` (`NVML`) напрямую через `ctypes` без форков `nvidia-smi`, расшифровывает флаги троттлинга (`power-cap`, `hw-slowdown`, `sw-thermal`, `hw-thermal`, `power-brake`) и хранит 72-часовой кеш шин PCI, чтобы сразу замечать отвал карты (**`Xid 79: GPU has fallen off the bus`**). Температуры и мощность в таблице сняты в конце короткого вычислительного теста при штатном лимите `350 Вт` (`gpu-unlock 2.0.0`, `0` ошибок `Xid`/`AER`); кривые даунвольта `210–250 Вт` и многочасовой прогрев памяти `GDDR6X Tjunction` на бэкплейте в эту серию не входили.
+
+**Особенность нечётных 3× GPU (`72 ГиБ`) и почему в `vLLM` не работает `TP=3`:**
+В отличие от 2 или 4 видеокарт, в движках `vLLM` и `SGLang` нельзя просто задать `--tensor-parallel-size 3` (`TP=3`) на большинстве моделей — число голов внимания `num_key_value_heads` (`2, 4, 8, 16`) **не делится на 3 без остатка**. Четыре рабочие схемы для сервера на трёх 3090:
+
+| Схема 3× 3090 | Движок и механизм | Статус в репозитории | Для каких задач оптимальна |
+| :--- | :--- | :--- | :--- |
+| **`1 + 1 + 1` + GPU Mutex** | `vLLM` (`GPU 0`) + `llama.cpp` (`GPU 1`) + `ComfyUI` (`GPU 2`) под управлением `gpu-manager` и шлюза `ai-hub` | **Основной режим хоста** | Одновременная работа API 1С (`14B`), кодинга/агентов (`27B MTP`) и генерации фото/видео/3D без борьбы за VRAM. |
+| **`3× GPU` Tensor Parallel + NCCL** | `llama-server --split-mode tensor --tensor-split 1,1,1` + `GGML_CUDA_ALLREDUCE=nccl` в `VFIO Q35 VM` | **Проверено (`80,72` / `70,26 ток/с`)** | `llama.cpp` не требует кратности голов тройке — максимум скорости на больших MoE (`Qwen3.8 Flash Next` `93,67 ГБ`) до `128K`. |
+| **`3× GPU` Послойно / Pipeline (`PP=3`)** | `llama.cpp --split-mode layer` на хосте (или `vLLM --pipeline-parallel-size 3`) | **Проверено (`66,46` / `35,87 ток/с` layer)** | Работает на голом Ubuntu без P2P и VFIO, поддерживает KV-кеш `q8_0` и даёт более быстрый холодный `TTFT` на `128K` (`51,98 с`). |
+| **`2 + 1` Асимметричная (`TP=2` + `1`)** | `vLLM --tensor-parallel-size 2` на паре `PHB` (`SLOT7 + SLOT1`, `48 ГиБ`) + `GPU 2` (`24 ГиБ`) под воркеры | **Поддержано пиннингом UUID** | Штатный способ поднять плотную `32B–72B` AWQ/GPTQ в `vLLM`/`SGLang` (`KV heads` делятся на `2`), оставив 3-ю карту под RAG, драфт или медиа. |
 
 ### Универсальный пример работы с живой базой / ERP по API
 
@@ -268,8 +290,9 @@ cd onec-mcp && npm test
 
 | Задача / точная ошибка | Проверенная причина и рабочее решение | Подробнее |
 | :--- | :--- | :--- |
-| **3× RTX 3090 без NVLink** (`nvidia-smi topo -p2p` = `CNS`, `cuDeviceCanAccessPeer` = `0` при `IOMMU`) | Проброс всех 3 карт в **QEMU/KVM Q35 + OVMF + VFIO** (окно MMIO64 `256 ГиБ`), **32 ГиБ BAR1 (ReBAR)** на каждой карте, открытый модуль `aikitoria 610.57.04`, `NCCL_P2P_LEVEL=SYS` + `GGML_CUDA_P2P=1` → **24,71 ГБ/с** AllReduce (7,9× к SHM). | [`three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md) |
-| **`mapping of buffer object failed`** в `cudaDeviceEnablePeerAccess` / **`CUDA error 205`** в NCCL | На карте `ASUS TUF OC` стоял заводской VBIOS `AS15` с лимитом BAR1 `256 МиБ`. Прошивка официального `AS41` открыла `32 ГиБ BAR1` и починила все 6 направлений P2P (для SHM до прошивки помогал `NCCL_CUMEM_ENABLE=0`). | [`three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md) |
+| **3× RTX 3090 без NVLink** (`nvidia-smi topo -p2p` = `CNS`, `cuDeviceCanAccessPeer` = `0` при `IOMMU`, отличие от `tinygrad` на хосте) | На голом хосте `H12SSL-i` со штатным `580.178.04` P2P закрыт (`CNS`), а патчи ядра на хосте при переходах между комплексами EPYC рискуют нулями в передачах и `Xid 79`. Изоляция всех 3 карт в **QEMU/KVM Q35 + OVMF + VFIO** (`256 ГиБ MMIO64`, **32 ГиБ BAR1**, открытый модуль `aikitoria 610.57.04`, `NCCL_P2P_LEVEL=SYS`, `GGML_CUDA_P2P=1`) дала 6/6 проверок `owner_verify` и **24,71 ГБ/с** (7,9× к SHM) при полностью штатном драйвере хоста. | [`three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md) |
+| **Ошибка `vLLM` / `SGLang` при `TP=3`** (`num_key_value_heads must be divisible by tensor parallel size`) на **3× RTX 3090** | Число KV-голов у большинства моделей (`2, 4, 8, 16`) не делится на `3`. Используйте **`llama.cpp --split-mode tensor` + `NCCL`** (объединяет все 3 карты), схему **`2+1`** (`vLLM --tensor-parallel-size 2` на паре `SLOT7+SLOT1` `PHB` + `GPU 2` под RAG/ComfyUI) или `vLLM --pipeline-parallel-size 3`. | [`three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md) · [`systemd/README.md`](systemd/README.md) |
+| **`mapping of buffer object failed`** в `cudaDeviceEnablePeerAccess` / **`CUDA error 205`** в NCCL (+ техника безопасности VBIOS) | На `ASUS TUF OC` в `SLOT7` стоял VBIOS `AS15` с потолком BAR1 `256 МиБ`. После двойного дампа полного `1 МиБ` EEPROM (`IS25WP080`) и сверки точных `10DE:2204` / Subsys `1043:87B3`, `Board ID 0x023E` и `PPID TUF-RTX3090-O24G-2I3S` штатный `RTX3090_V4.exe` (`AS15 → AS41`) открыл `32 ГиБ BAR1` (для SHM до прошивки помогал `NCCL_CUMEM_ENABLE=0`; **прошивать чужие ревизии/артикулы без сверки Subsystem ID и дампа нельзя**). | [`three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md) |
 | **Лог `llama.cpp`: `model has unused tensor blk.64.nextn.*`** (разгон TPS без драфт-модели) | В GGUF Qwen3.5/3.8 уже вшита голова MTP. Флаги `--spec-type draft-mtp --spec-draft-n-max 3 --flash-attn on` поднимают скорость с **38,5 → 70,2 ток/с** на коде (+82%) и **38,3 → 83,9 ток/с** на JSON (+119%). | [`llm-speed-27b.md`](docs/benchmarks/llm-speed-27b.md) |
 | **Анлок RTX 3090 (`Zagitta gpu-unlock`, `initramfs`, `350 W`)** | Стартует из `initramfs` до драйвера NVIDIA (`gpu_unlock.targets=all`); даёт **+6,9%** к тяжёлому prefill (`781,4 → 835,6 ток/с` на 101K токенов) с откатом одной строкой в GRUB. | [`long-context-27b.md`](docs/benchmarks/long-context-27b.md) |
 | **vLLM: `FP8 KV` не работает на RTX 3090 (`SM 8.6`)** + экономия VRAM | На Ampere `SM 8.6` Triton не поддерживает FP8 KV-кеш, а FlashInfer требует `nvcc`. Рабочий профиль: FP16 KV + Flash Attention + `--enable-prefix-caching` + `--gpu-memory-utilization 0.82` → **−2 402 МиБ VRAM** при **30/30** точности. | [`tuning-manager-14b.md`](docs/benchmarks/tuning-manager-14b.md) |
@@ -282,9 +305,16 @@ cd onec-mcp && npm test
 ## <img src="assets/icons/faq.svg" width="22" height="22" align="absmiddle" alt="" /> Частые вопросы
 
 <details>
-<summary><strong>Как удалось запустить PCIe P2P на трёх RTX 3090 без NVLink на плате Supermicro H12SSL-i?</strong></summary>
+<summary><strong>Как удалось запустить PCIe P2P на трёх RTX 3090 без NVLink на плате Supermicro H12SSL-i — и почему в VFIO VM, а не патчем драйвера на хосте?</strong></summary>
 
-Через выделенную Linux VM (**QEMU/KVM Q35 + OVMF + VFIO**, окно MMIO64 256 ГиБ), **32 ГиБ BAR1 (ReBAR)** на каждой из трёх карт, модифицированный открытый модуль ядра NVIDIA `610.57.04` (aikitoria) и `NCCL_P2P_LEVEL=SYS`. Карта `ASUS TUF RTX 3090 OC` в `SLOT7` с завода имела VBIOS `AS15` с потолком BAR1 256 МиБ — её обновили официальным `RTX3090_V4.exe` до `AS41` в однокарточной Windows VM. После этого все 6 направлений прошли проверку получателем `owner_verify`, а NCCL AllReduce вырос с **3,14 до 24,71 ГБ/с (7,9×)**.
+Через изолированную Linux VM (**QEMU/KVM Q35 + OVMF + VFIO**, окно MMIO64 256 ГиБ), **32 ГиБ BAR1 (ReBAR)** на каждой из трёх карт, модифицированный открытый модуль ядра NVIDIA `610.57.04` (`aikitoria` форк `open-gpu-kernel-modules`) и `NCCL_P2P_LEVEL=SYS`. На физическом хосте `H12SSL-i` штатный драйвер `580.178.04` при включённом `IOMMU` блокирует P2P (`CNS`), а кастомные патчи драйвера прямо на хосте (`tinygrad` / `aikitoria`) при переходах между корневыми комплексами EPYC (`PHB` + `NODE`) в отчётах владельцев этой платы приводили к нулям в передачах и зависаниям. Вынос P2P в `VFIO VM` подтвердил 6 из 6 направлений в `owner_verify` и разогнал NCCL AllReduce с **3,14 до 24,71 ГБ/с (7,9×)**, сохранив базовую Ubuntu 24.04 на 100% штатном драйвере. **Важно по VBIOS:** обновление `AS15 → AS41` на `ASUS TUF RTX 3090 OC` (`SLOT7`) выполнялось только после полного 1-МиБ дампа EEPROM через `NVFlash`, проверки переключателя Dual-BIOS и точного совпадения `10DE:2204`, Subsystem ID `1043:87B3`, `Board ID 0x023E` и `PPID`.
+
+</details>
+
+<details>
+<summary><strong>Почему на трёх RTX 3090 в vLLM не работает <code>TP=3</code> и как лучше делить 72 ГиБ VRAM?</strong></summary>
+
+В `vLLM` и `SGLang` режим `--tensor-parallel-size 3` требует, чтобы число голов внимания `num_key_value_heads` (`2, 4, 8, 16`) делилось на `3` без остатка. Для 3× RTX 3090 рабочими являются три варианта: (1) **три независимых воркера `1+1+1`** с переключением через наш `gpu-manager` (GPU Mutex), (2) **объединённый 3-GPU режим в `llama.cpp` с Tensor Parallel + NCCL** (`80,72 / 75,30 / 70,26 ток/с` на модели 93,67 ГБ MoE без ограничения кратности голов), либо (3) **схема `2+1`** (`vLLM --tensor-parallel-size 2` на паре `SLOT7 + SLOT1` внутри одного корневого комплекса `PHB` на `48 ГиБ`, а `GPU 2` — под эмбеддинги, реранкер или `ComfyUI`) или `vLLM --pipeline-parallel-size 3`.
 
 </details>
 

@@ -62,6 +62,13 @@ New to self-hosted LLMs, multi-GPU servers, or enterprise RAG? Every acronym in 
 - **In plain words:** An isolated virtual Linux machine inside our server that temporarily claims direct hardware control of all 3 GPUs (`VFIO`) for 3-GPU NCCL jobs, then hands them cleanly back to Ubuntu host services when finished.
 - **Why we need it:** Bare-metal EPYC + IOMMU + stock driver `580.178` blocks P2P (`CNS`). Inside a Q35/VFIO guest with 256 GiB MMIO64 and open kernel module `610.57.04 (aikitoria)`, all 6 P2P directions pass receiver verification while keeping the host OS 100% stock and stable. Meanwhile, `gpu-unlock` adds **+6.9%** prefill throughput on 101K prompts and rolls back cleanly via a single GRUB parameter.
 
+### `TP=3` KV-Head Trap, `2+1` Split & `GPU Mutex` (`gpu-manager`)
+- **In plain words:** Most modern LLMs group attention into `2, 4, 8, or 16` "KV heads". Because `8` cannot be split into `3` equal slices without a remainder, engines like `vLLM` and `SGLang` reject `--tensor-parallel-size 3` (`TP=3`) on three GPUs. A **`GPU Mutex`** (`local-llm/gpu-manager`) is a traffic controller that safely switches our 3 cards between independent workers (`1+1+1`), asymmetric `2+1` (`vLLM TP=2` on two cards + 3rd card for RAG/media), and unified `3-GPU` `llama.cpp` + `NCCL` (which splits tensors across 3 GPUs without power-of-two head limits).
+- **Why we need it:** Prevents Docker/systemd services from fighting over VRAM (`CUDA OOM`) and unlocks all 72 GiB VRAM when a 93.67 GB MoE model needs all three cards.
+
+### `PCIe Gen4 ×16` CPU Lanes (`EPYC` vs Desktop), `PHB` / `NODE`, and `Xid 79`
+- **In plain words:** Think of PCIe lanes as highway lanes between CPU and GPUs. Consumer CPUs (`AM4/AM5`, `LGA1700`) have only `16–20` lanes, forcing a 3rd RTX 3090 onto a narrow `×4` side road. Server `AMD EPYC 7543` has **128 PCIe 4.0 lanes**, giving every card a full `16-lane` highway (`Gen4 ×16`). `PHB` means two GPUs share the same internal CPU hub (`SLOT7 + SLOT1`), `NODE` means they cross between CPU hubs (`SLOT3`), and **`Xid 79`** (*GPU has fallen off the bus*) is NVIDIA's hardware disconnect error tracked automatically by [`local-llm/gpu-status`](../local-llm/gpu-status).
+
 ---
 
 ## 3. Serving Engines, MCP & Hybrid RAG

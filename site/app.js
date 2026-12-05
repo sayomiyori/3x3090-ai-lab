@@ -256,8 +256,8 @@
       code: "VRAM и RAM",
       title: { en: "VRAM (video memory) vs system RAM", ru: "VRAM (видеопамять) и системная ОЗУ" },
       simple: {
-        en: "VRAM (24 GiB per RTX 3090) is the cutting board right under the GPU's hands; system RAM (503 GiB) is a warehouse down the hall.",
-        ru: "VRAM (24 ГиБ на каждой RTX 3090) — рабочий стол прямо под руками видеочипа, а системная ОЗУ (503 ГиБ) — дальний склад в конце коридора."
+        en: "VRAM (24 GiB per RTX 3090) is the cutting board right under the GPU's hands; system RAM (512 GB DDR4 / 503 GiB usable in Linux) is a warehouse down the hall.",
+        ru: "VRAM (24 ГиБ на каждой RTX 3090) — рабочий стол прямо под руками видеочипа, а системная ОЗУ (512 ГБ DDR4 / 503 ГиБ в Linux) — дальний склад в конце коридора."
       },
       why: {
         en: "Each RTX 3090 reads VRAM at ~936 GB/s vs ~100–150 GB/s for DDR4 RAM. Moving active MoE experts into 72 GiB VRAM raised decode from 46.50 to 72.03 tok/s.",
@@ -453,6 +453,23 @@
       whyNot: {
         en: "Stuffing 100K docs into every prompt costs 50–80 s TTFT; hybrid RAG retrieves the exact 3 chunks in 11 ms.",
         ru: "Чтение 100K токенов в каждом запросе занимает минуту, тогда как гибридный поиск достаёт нужные разделы за 11 миллисекунд."
+      }
+    },
+    {
+      cat: "hw",
+      code: "TP=3, 2+1 и GPU Mutex",
+      title: { en: "Why vLLM TP=3 fails & how GPU Mutex / 2+1 work", ru: "Ловушка TP=3, схема 2+1 и диспетчер GPU Mutex" },
+      simple: {
+        en: "Most LLMs have `2, 4, 8, or 16` KV heads — numbers that don't divide evenly by `3`, causing `vLLM TP=3` to error out.",
+        ru: "У большинства моделей `2, 4, 8 или 16` KV-голов внимания — они не делятся на `3` поровну, поэтому `vLLM TP=3` выдаёт ошибку."
+      },
+      why: {
+        en: "`gpu-manager` acts as a **GPU Mutex**, switching safely between `1+1+1` workers, `2+1` (`vLLM TP=2` on the `SLOT7+SLOT1` `PHB` pair + `GPU 2` worker), and unified `3-GPU` `llama.cpp + NCCL`.",
+        ru: "`gpu-manager` работает как **GPU Mutex**, переключая сервер между `1+1+1`, схемой `2+1` (`vLLM TP=2` на паре `PHB` + `GPU 2`) и единым `3× GPU` `llama.cpp + NCCL`."
+      },
+      whyNot: {
+        en: "Prevents services from fighting over VRAM (`CUDA OOM`) while keeping all 3 cards on full `PCIe Gen4 ×16` (128 EPYC lanes).",
+        ru: "Исключает конфликты за видеопамять (`CUDA OOM`) при сохранении честных `PCIe Gen4 ×16` на всех трёх слотах EPYC."
       }
     }
   ];

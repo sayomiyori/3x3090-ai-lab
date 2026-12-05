@@ -3,21 +3,30 @@
 Source: https://github.com/sayomiyori/3x3090-ai-lab
 Dashboard: https://sayomiyori.github.io/3x3090-ai-lab/
 
-## 1. Hardware Platform & OS Baseline
+## 1. Hardware Platform, Chronology & PCIe 4.0 Topology
 
-- **CPU**: AMD EPYC 7543
-- **Motherboard**: Supermicro H12SSL-i rev 1.10, BIOS 3.3 (ReBAR supported since BIOS 2.9)
-- **RAM**: 503 GiB DDR4
-- **GPUs**: 3x NVIDIA GeForce RTX 3090 24 GiB (72 GiB total VRAM, PCIe Gen4 x16, 350 W power limit with Zagitta `gpu-unlock` 2.0.0)
-  - `GPU 0` (`SLOT7`): ASUS TUF RTX 3090 OC (`TUF-RTX3090-O24G-2I3S`), PCI `10DE:2204`, Subsys `1043:87B3`, updated from VBIOS `94.02.42.00.AS15` (256 MiB BAR1) to `94.02.42.00.AS41` (32 GiB BAR1) using official `RTX3090_V4.exe`
-  - `GPU 1` (`SLOT1`): Palit RTX 3090 (`A7`), 32 GiB BAR1 (shares root complex with GPU 0 — `PHB` topology)
-  - `GPU 2` (`SLOT3`): ASUS RTX 3090 (`B4`), 32 GiB BAR1 (separate root complex — `NODE` topology relative to GPU 0/1)
-- **Storage**: Separate 4 TB NVMe ext4 mounted at `/srv/models`
-- **Host OS**: Ubuntu 24.04.5 LTS, Linux kernel 6.8, Python 3.12, NVIDIA open driver 580.178.04
+- **Chronology Note (Zero Ambiguity)**: Initial bring-up docs (`docs/infrastructure/server-setup.md`, 20–24 Nov 2026) recorded Stage 1 on the first **2x RTX 3090**. Since **28 Nov 2026** (`STATUS.md`, `docs/benchmarks/three-3090-flash-next.md`), the active production cluster runs **3x RTX 3090 (72 GiB VRAM)**.
+- **CPU & PCIe Lanes**: **AMD EPYC 7543** (32 cores / 64 threads, **128 PCIe 4.0 CPU lanes** — all 3 GPUs run at full `PCIe Gen4 x16` wired directly to CPU root ports, avoiding consumer AM4/AM5/LGA1700 `16–20` lane limits where the 3rd GPU drops to chipset `PCIe 3.0/4.0 x4`).
+- **Motherboard**: **Supermicro H12SSL-i** rev 1.10, BIOS 3.3 (Resizable BAR supported since BIOS 2.9).
+- **RAM**: **512 GB physical DDR4** (`503 GiB` usable in Ubuntu Linux), hosting the `26.8 GiB` MoE static embedding lookup table + GGUF page cache.
+- **GPUs**: 3x NVIDIA GeForce RTX 3090 24 GiB (72 GiB total VRAM, `PCIe Gen4 x16` under load, `350 W` power limit with Zagitta `gpu-unlock` 2.0.0; end-of-short-load snapshots: `48–58 °C`, `287–304 W`; `210–250 W` undervolt curves and multi-hour GDDR6X backplate `Tjunction` equilibrium not yet measured):
+  - `GPU 0` (`SLOT7`): ASUS TUF RTX 3090 OC (`TUF-RTX3090-O24G-2I3S`), PCI `10DE:2204`, Subsys `1043:87B3`, Board `0x023E`, updated from VBIOS `94.02.42.00.AS15` (256 MiB BAR1) to `94.02.42.00.AS41` (32 GiB BAR1) using official `RTX3090_V4.exe` after full 1 MiB EEPROM `IS25WP080` backup (never cross-flash without matching Subsystem ID + Board ID + Dual-BIOS switch check).
+  - `GPU 1` (`SLOT1`): Palit RTX 3090 (`A7`), 32 GiB BAR1 (shares CPU root complex with GPU 0 — `PHB` topology).
+  - `GPU 2` (`SLOT3`): ASUS RTX 3090 (`B4`), 32 GiB BAR1 (separate CPU root complex — `NODE` topology relative to GPU 0/1).
+- **Storage**: Separate 4 TB NVMe ext4 mounted at `/srv/models` (`ConditionPathIsMountPoint=/srv/models`).
+- **Host OS & Telemetry**: Ubuntu 24.04.5 LTS, Linux kernel 6.8, Python 3.12, stock NVIDIA open driver `580.178.04`. Direct `ctypes` NVML monitor (`local-llm/gpu-status`) decodes throttle bitmasks (`power-cap`, `hw-slowdown`, `sw-thermal`, `hw-thermal`, `power-brake`) and caches PCI bus IDs for 72h to alert on `Xid 79` (`GPU has fallen off the bus`).
+
+## 1B. 3x RTX 3090 Topologies & Solving the `vLLM TP=3` KV-Head Trap
+
+In `vLLM` and `SGLang`, `--tensor-parallel-size 3` (`TP=3`) fails on most dense/MoE models because `num_key_value_heads` (`2, 4, 8, 16`) is not divisible by `3`. Practical 3x RTX 3090 (`72 GiB`) execution modes:
+1. **`1+1+1` Independent Workers + GPU Mutex (`local-llm/gpu-manager` + `ai-hub` Gateway/TraceProxy)**: Active host default (`GPU 0` vLLM 14B, `GPU 1` llama.cpp 27B MTP, `GPU 2` ComfyUI/Wan 2.2/Hunyuan3D), avoiding VRAM contention without Kubernetes.
+2. **Unified `3-GPU` `llama.cpp` Tensor Parallel + NCCL (`--split-mode tensor --tensor-split 1,1,1`)**: Splits 3-GPU tensors cleanly without power-of-two head divisibility constraints — delivering **80.72 / 75.30 / 70.26 tok/s** on `Qwen3.8 Flash Next` (`93.67 GB MoE`) across `16K / 64K / 128K`.
+3. **Asymmetric `2+1` Split (`vLLM TP=2` + `1` Worker)**: Pin `vLLM --tensor-parallel-size 2` (`48 GiB`) to the same-root-complex `PHB` pair (`SLOT7 + SLOT1`) so KV heads divide by `2`, while `GPU 2` (`24 GiB`) serves embeddings/reranker, speculative draft, STT/TTS, or ComfyUI.
+4. **Layer / Pipeline Parallel (`llama.cpp --split-mode layer` or `vLLM --pipeline-parallel-size 3`)**: Works on bare metal without P2P (`66.46 / 48.29 / 35.87 tok/s` measured in `llama.cpp` layer split).
 
 ## 2. How 6-Direction PCIe P2P + NCCL Without NVLink Works on H12SSL-i
 
-On bare-metal Linux with IOMMU translation and stock open driver `580.178.04`, `nvidia-smi topo -p2p` reports `CNS` and `cuDeviceCanAccessPeer` returns `0` for all 6 pairs even after enabling 32 GiB ReBAR.
+On bare-metal Linux (`H12SSL-i`) with IOMMU translation and stock open driver `580.178.04`, `nvidia-smi topo -p2p` reports `CNS` and `cuDeviceCanAccessPeer` returns `0` for all 6 pairs even after enabling 32 GiB ReBAR. Community bare-metal P2P kernel patches (`tinygrad` / `aikitoria` / `guru1987` `open-gpu-kernel-modules`) across EPYC root complexes on `H12SSL-i` have reported zeroed transfers and hangs; isolating the patched driver inside a `QEMU/KVM Q35 + OVMF + VFIO` VM keeps the Ubuntu 24.04 host 100% stock and verified 0 errors across all 6 directions.
 
 **Verified working recipe (QEMU/KVM VFIO Q35 VM):**
 1. Ensure all 3 RTX 3090 cards expose **32 GiB BAR1** (`lspci -vv` -> `BAR 1: current size: 32GB`). If an ASUS TUF card is stuck at 256 MiB (`AS15`), back up full 1 MiB EEPROM via NVFlash 5.660 and apply official ASUS `RTX3090_V4.exe` (`AS15 -> AS41`) in a single-GPU Windows VM, then cold-reboot the physical host.

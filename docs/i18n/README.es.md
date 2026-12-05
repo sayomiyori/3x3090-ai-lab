@@ -28,7 +28,7 @@
 
 ---
 
-**3x3090 AI Lab** es una bitácora de ingeniería verificada en hardware real y un conjunto de herramientas de producción para construir un **servidor de IA local autoalojado con 3× RTX 3090 (72 GiB VRAM)** sobre **Ubuntu 24.04 + AMD EPYC 7543 + Supermicro H12SSL-i**.
+**3x3090 AI Lab** es una bitácora de ingeniería verificada en hardware real y un conjunto de herramientas de producción para construir un **servidor de IA local autoalojado con 3× RTX 3090 (72 GiB VRAM)** sobre **Ubuntu 24.04 + AMD EPYC 7543 (128 líneas PCIe 4.0, 3× Gen4 ×16) + Supermicro H12SSL-i + 512 GB DDR4 RAM (`503 GiB` visibles en Linux)** con orquestador **GPU Mutex (`gpu-manager`)** (`1+1+1`, `2+1 TP=2` cuando `vLLM TP=3` falla por `KV heads`, y `3-GPU llama.cpp + NCCL`).
 
 Documenta el recorrido completo: configuración bare-metal de Ubuntu, **servidor MCP para 1C:Enterprise 8 (OData + COM)**, espacios de trabajo con **Open WebUI**, **RAG híbrido con Qdrant**, actualización de **VBIOS ASUS TUF RTX 3090 (`AS15 → AS41`)** para **ReBAR de 32 GiB**, **PCIe P2P en 6 direcciones sin NVLink dentro de una VM QEMU/KVM VFIO Q35 (`24,71 GB/s` en NCCL AllReduce — 7,9× sobre SHM)** y ejecución de **Qwen3.8 Flash Next (93,67 GB MoE)** con paralelismo de tensores + NCCL a **80,72 tok/s (16K)** y **70,26 tok/s (128K)**.
 

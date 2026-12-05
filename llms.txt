@@ -1,6 +1,6 @@
 # 3x3090 AI Lab
 
-> Hardware-verified engineering toolkit and benchmark archive for building a self-hosted 3x RTX 3090 (72 GiB VRAM) local AI server on Ubuntu 24.04, AMD EPYC 7543, and Supermicro H12SSL-i — covering PCIe P2P without NVLink (QEMU/KVM VFIO Q35 + 32 GiB ReBAR + NCCL 2.27), llama.cpp Tensor Parallelism & MTP speculative decoding, vLLM 14B tuning, 1C:Enterprise 8 MCP server (OData + COM), Open WebUI multimodal & coding setup, Qdrant Hybrid RAG, and ComfyUI media/3D generation.
+> Hardware-verified engineering toolkit and benchmark archive for building a self-hosted 3x RTX 3090 (72 GiB VRAM) local AI lab & sovereign AI stack on Ubuntu 24.04, AMD EPYC 7543 (128 PCIe 4.0 CPU lanes, 3x Gen4 x16), Supermicro H12SSL-i, and 512 GB DDR4 RAM (503 GiB usable in Linux) — covering GPU Mutex & live VFIO orchestration (`gpu-manager`), PCIe P2P without NVLink (QEMU/KVM VFIO Q35 + 32 GiB ReBAR + NCCL 2.27 vs bare-metal `tinygrad` open kernel patches), 3x3090 topologies (`1+1+1`, `2+1 TP=2` bypassing `vLLM TP=3` KV-head limits, and `3-GPU llama.cpp` Tensor Parallelism & MTP), vLLM 14B tuning, OpenAI-compatible AI Gateway & `traceproxy`, 1C:Enterprise 8 MCP server (OData + COM), Open WebUI multimodal & coding setup, Qdrant Hybrid RAG, and ComfyUI media/3D generation.
 
 Repository: https://github.com/sayomiyori/3x3090-ai-lab
 Interactive Dashboard: https://sayomiyori.github.io/3x3090-ai-lab/
@@ -8,8 +8,10 @@ Full LLM Digest: https://raw.githubusercontent.com/sayomiyori/3x3090-ai-lab/main
 
 ## Headline Verified Numbers
 
-- **3x RTX 3090 PCIe P2P without NVLink (H12SSL-i, VFIO Q35 VM, 32 GiB BAR1, aikitoria 610.57.04, `NCCL_P2P_LEVEL=SYS`)**: 6/6 directional `owner_verify` passes, 0 errors, NCCL 2.27.5 AllReduce 64 MiB **24.71 GB/s** vs 3.14 GB/s SHM (**7.9x speedup**).
-- **ASUS TUF RTX 3090 OC (`SLOT7`) ReBAR VBIOS fix**: Identified via EEPROM dump (`TUF-RTX3090-O24G-2I3S`), flashed official `RTX3090_V4.exe` from `94.02.42.00.AS15` (256 MiB BAR1 cap) to `94.02.42.00.AS41` (32 GiB BAR1) inside a single-GPU Windows VM.
+- **Hardware & PCIe 4.0 Topology (EPYC 7543 + Supermicro H12SSL-i + 512 GB DDR4 / 503 GiB usable)**: 128 CPU PCIe 4.0 lanes keep all 3x RTX 3090 at full `PCIe Gen4 x16` (avoiding desktop AM4/AM5/LGA1700 chipset `x4` bottlenecks). `SLOT7` (ASUS TUF OC `AS41`) + `SLOT1` (Palit `A7`) share CPU root complex (`PHB`); `SLOT3` (ASUS `B4`) sits on a separate root complex (`NODE`). Direct NVML telemetry (`local-llm/gpu-status`) tracks throttle bitmasks and `Xid 79` bus drops.
+- **3x RTX 3090 Topologies & `vLLM TP=3` KV-Head Fix**: Standard `vLLM`/`SGLang` `--tensor-parallel-size 3` fails when `num_key_value_heads` (`2, 4, 8, 16`) is not divisible by `3`. Supported 3x3090 modes: (1) `1+1+1` independent workers with `gpu-manager` GPU Mutex, (2) unified `3-GPU` `llama.cpp --split-mode tensor` + `NCCL` (**80.72 / 75.30 / 70.26 tok/s**), (3) `2+1` asymmetric split (`vLLM TP=2` on the `SLOT7+SLOT1` `PHB` pair + `GPU 2` worker), or `PP=3`.
+- **3x RTX 3090 PCIe P2P without NVLink (H12SSL-i, isolated VFIO Q35 VM vs bare-metal, 32 GiB BAR1, aikitoria 610.57.04, `NCCL_P2P_LEVEL=SYS`)**: 6/6 directional `owner_verify` passes, 0 errors, NCCL 2.27.5 AllReduce 64 MiB **24.71 GB/s** vs 3.14 GB/s SHM (**7.9x speedup**), while keeping the bare-metal Ubuntu 24.04 host on stock driver `580.178.04`.
+- **ASUS TUF RTX 3090 OC (`SLOT7`) ReBAR VBIOS fix**: Identified via full 1 MiB EEPROM dump (`TUF-RTX3090-O24G-2I3S`, PCI `10DE:2204`, Subsys `1043:87B3`, Board `0x023E`), flashed official `RTX3090_V4.exe` from `94.02.42.00.AS15` (256 MiB BAR1 cap) to `94.02.42.00.AS41` (32 GiB BAR1) inside a single-GPU Windows VM (strict SKU/Subsystem match required).
 - **3x RTX 3090 Qwen3.8 Flash Next UD-IQ4_XS (93.67 GB MoE, llama.cpp b12375 + NCCL)**:
   - 16K context (16,128 in): **80.72 tok/s** decode, **5.02 s** TTFT (vs 66.46 tok/s layer split, +21.5%)
   - 64K context (65,280 in): **75.30 tok/s** decode, **23.16 s** TTFT (vs 48.29 tok/s layer split, +55.9%)
