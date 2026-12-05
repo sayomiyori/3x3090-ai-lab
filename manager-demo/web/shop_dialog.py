@@ -10,7 +10,7 @@ from shop_knowledge import CATALOG_LINK, MANAGER_LINK, data, expand_shop_terms, 
 from site_catalog import STORES
 
 HANDOFF = "/shop?legal=seller"
-HELP = "Помогу с ассортиментом, текущими ценами, комплектами и адресами 3x3090 AI Lab. Назовите товар или вид спорта."
+HELP = "Помогу с ассортиментом, текущими ценами, комплектами и адресами DemoGear. Назовите товар или вид спорта."
 PRIVATE = "Уберите личные данные и отправьте вопрос ещё раз. По конкретному заказу свяжитесь с магазином."
 HEALTH = "Обратитесь к врачу за оценкой травмы или симптомов. Подбирать экипировку для лечения или возвращения к тренировкам по переписке небезопасно."
 HEALTH_PATTERN = re.compile(
@@ -243,9 +243,9 @@ class ShopDialog:
         if hotline:
             phone = data()["store"]["hotline"]
             headline.append("Общий бесплатный номер по России — 8 800 350-54-14.")
-            links.append({"label":"Общий телефон 3x3090 AI Lab","href":"tel:" + phone})
+            links.append({"label":"Общий телефон DemoGear","href":"tel:" + phone})
         if fallback_city:
-            headline.append("Офлайн-магазины 3x3090 AI Lab есть только в Петербурге и Казани. Для других городов доставку согласует менеджер.")
+            headline.append("Офлайн-магазины DemoGear есть только в Петербурге и Казани. Для других городов доставку согласует менеджер.")
         if hotline and not city and not fallback_city:
             return " ".join(headline), links
         rows = [c for c in self.cat.contacts if not city or city==c["city"]]

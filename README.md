@@ -1,61 +1,311 @@
-# 3x3090 AI Lab
+<div align="center">
 
-**Локальный ИИ для магазина спортивной экипировки.** Менеджер спрашивает в Open WebUI, сколько пар нужного размера свободно в каждом магазине. Покупатель на витрине собирает комплект по своим меркам. Здесь можно попробовать поиск на учебном каталоге, подключить свой сервер к 1С или сравнить скорость локальных моделей на RTX 3090.
+<img src="assets/hero-banner.svg" alt="3x3090 AI Lab — Self-Hosted 3x RTX 3090 Local AI Server" width="100%" />
 
-[Попробовать каталог](#первый-запуск) · [Замеры на RTX 3090](#замеры-на-rtx-3090) · [Настроить сервер](docs/server-setup.md) · [Статус проекта](STATUS.md)
+<br />
 
-## Как чат отвечает на вопрос об остатках
+<!-- Language Switcher -->
+<p>
+  <img src="assets/icons/globe.svg" width="18" height="18" align="absmiddle" alt="" />&nbsp;
+  <strong>English</strong> ·
+  <a href="README.ru.md">Русский</a> ·
+  <a href="docs/i18n/README.zh-CN.md">简体中文</a> ·
+  <a href="docs/i18n/README.es.md">Español</a> ·
+  <a href="docs/i18n/README.de.md">Deutsch</a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="https://sayomiyori.github.io/3x3090-ai-lab/"><strong>Interactive Benchmark Dashboard</strong></a> ·
+  <a href="llms.txt"><code>llms.txt</code></a>
+</p>
 
-> **Менеджер** — Сколько перчаток «Гранит» осталось?
->
-> **Помощник** — Какой вес нужен — 12 или 14 oz?
->
-> **Менеджер** — 14 oz. Посмотри оба склада.
->
-> **Помощник** — На 19 ноября, 12:00 МСК, на складе «Север» свободны 3 пары, в «Центре» — 0.
+<!-- Live & Stack Badges -->
+<p>
+  <a href="https://github.com/sayomiyori/3x3090-ai-lab/stargazers"><img src="https://img.shields.io/github/stars/sayomiyori/3x3090-ai-lab?style=flat-square&logo=github&color=22C55E&labelColor=0F172A" alt="GitHub Stars" /></a>
+  <a href="https://github.com/sayomiyori/3x3090-ai-lab/commits/main"><img src="https://img.shields.io/github/last-commit/sayomiyori/3x3090-ai-lab?style=flat-square&logo=git&color=38BDF8&labelColor=0F172A" alt="Last Commit" /></a>
+  <img src="https://img.shields.io/badge/GPUs-3%C3%97%20RTX%203090%20(72%20GiB)-22C55E?style=flat-square&logo=nvidia&logoColor=22C55E&labelColor=0F172A" alt="3x RTX 3090 72 GiB" />
+  <img src="https://img.shields.io/badge/PCIe%20P2P%20%2B%20NCCL-24.71%20GB%2Fs%20(7.9%C3%97)-38BDF8?style=flat-square&logo=lightning&logoColor=38BDF8&labelColor=0F172A" alt="PCIe P2P NCCL 24.71 GB/s" />
+  <img src="https://img.shields.io/badge/llama.cpp-Tensor%20Parallel%20%2B%20MTP-F59E0B?style=flat-square&labelColor=0F172A" alt="llama.cpp Tensor Parallel and MTP" />
+  <img src="https://img.shields.io/badge/vLLM-0.34.0%20AWQ--Marlin-A855F7?style=flat-square&labelColor=0F172A" alt="vLLM 0.34.0" />
+</p>
 
-Это учебный пример. Чтобы ответить, помощник находит конкретный вариант перчаток и вычитает резерв из остатка на каждом складе. Ноль означает, что свободных пар нет. Если в источнике отсутствует складская строка, количество неизвестно.
+<p>
+  <img src="https://img.shields.io/badge/Open%20WebUI-Multimodal%20%2B%20Coding-38BDF8?style=flat-square&labelColor=0F172A" alt="Open WebUI" />
+  <img src="https://img.shields.io/badge/1C%3AEnterprise%208-MCP%20(OData%20%2B%20COM)-22C55E?style=flat-square&labelColor=0F172A" alt="1C Enterprise MCP" />
+  <img src="https://img.shields.io/badge/Qdrant-Hybrid%20RAG%20(BM25%20%2B%20MiniLM)-A855F7?style=flat-square&labelColor=0F172A" alt="Qdrant Hybrid RAG" />
+  <img src="https://img.shields.io/badge/ComfyUI-Wan%202.2%20%7C%20FLUX.2%20%7C%20Hunyuan3D-F43F5E?style=flat-square&labelColor=0F172A" alt="ComfyUI Media and 3D" />
+  <img src="https://img.shields.io/badge/Ubuntu-24.04%20LTS%20%2B%20VFIO%20Q35-E95420?style=flat-square&logo=ubuntu&logoColor=E95420&labelColor=0F172A" alt="Ubuntu 24.04 LTS" />
+</p>
 
-| Где задан вопрос | Откуда берётся ответ |
-| --- | --- |
-| **У менеджера в Open WebUI** | Каталог читает данные из 1С. Если база недоступна, чат показывает дату последнего сохранённого снимка. [Как устроен поиск](docs/catalog-assistant.md) |
-| **В виджете на витрине** | Чат читает опубликованный каталог. С открытой карточки он получает товар, вариант и магазин уже для первого вопроса. [Как проверили карточку](docs/storefront-widget-cards-2026-11-25.md#контекст-открытой-карточки) |
+<p>
+  <a href="#the-build-journey">Build Journey</a> ·
+  <a href="#verified-benchmarks">Benchmarks</a> ·
+  <a href="#system-architecture">Architecture</a> ·
+  <a href="#new-here-plain-language-decoder">Beginner Decoder</a> ·
+  <a href="#quick-start-no-gpu-required">Quick Start</a> ·
+  <a href="#repository-map">Repo Map</a> ·
+  <a href="#technical-faq">FAQ</a> ·
+  <a href="STATUS.md">Server Status</a>
+</p>
 
-Покупатель может поменять размер одной вещи, увидеть новую сумму и подтвердить комплект в корзине. Если нужен сотрудник, виджет показывает покупателю вопрос перед отправкой в MAX. В браузерном тесте вопрос дошёл до тестового получателя. [Подбор комплекта](docs/storefront-widget-cards-2026-11-25.md#подбор-комплекта-и-корзина) · [Передача вопроса в MAX](docs/storefront-widget-cards-2026-11-25.md#передача-вопроса-сотруднику-в-max)
+</div>
 
-## Первый запуск
+---
 
-Для знакомства с поиском достаточно Python 3 и файлов репозитория. Из корня проекта запустите тесты.
+**3x3090 AI Lab** is an open, hardware-verified engineering log and production toolkit for building a **self-hosted 3× RTX 3090 (72 GiB VRAM) local AI server** on **Ubuntu 24.04 + AMD EPYC 7543 + Supermicro H12SSL-i**.
 
-```sh
-python -m unittest discover -s manager-demo -p test_archive_catalog.py -v
+It documents the complete real-world path — from bare-metal Ubuntu setup, **ERP / 1C:Enterprise 8 MCP integration (OData + COM)**, **Open WebUI** developer & operations workspaces, and **Hybrid Qdrant RAG**, all the way to flashing an **ASUS TUF RTX 3090 VBIOS (`AS15 → AS41`)** for **32 GiB ReBAR**, unlocking **6-direction PCIe P2P without NVLink in a QEMU/KVM VFIO Q35 VM (`24.71 GB/s` NCCL AllReduce — 7.9× over SHM)**, and running **Qwen3.8 Flash Next (93.67 GB MoE)** with **llama.cpp Tensor Parallelism + NCCL** at **80.72 tok/s (16K)** and **70.26 tok/s (128K)**.
+
+> [!TIP]
+> All throughput numbers, latencies, and VRAM peaks below come from repeatable runs on the physical `3× RTX 3090` server, paired with `62` offline unit and integration tests you can run on any laptop in seconds.
+
+---
+
+## <img src="assets/icons/timeline.svg" width="22" height="22" align="absmiddle" alt="" /> The Build Journey
+
+How a single bare-metal Ubuntu box evolved into a multi-GPU production AI cluster with zero-downtime workload switching:
+
+| Stage | Milestone | Key Engineering Result | Detailed Report |
+| :---: | :--- | :--- | :--- |
+| **01** | **Bare-Metal Server & Storage** | Ubuntu 24.04 LTS, dedicated 4 TB NVMe mounted at `/srv/models`, SSH key hardening, UFW firewall, live CPU/GPU/NVMe `tmux` telemetry | [`server-setup.md`](docs/infrastructure/server-setup.md) |
+| **02** | **1C:Enterprise & Retail Assistants** | Open WebUI manager chat backed by live 1C stock (`free = stock − reserve`) with signed fallback snapshot + storefront widget with open-card context, bundle builder & MAX handoff | [`catalog-assistant.md`](docs/assistants/catalog-assistant.md) · [`manager-link-recovery.md`](docs/infrastructure/manager-link-recovery.md) |
+| **03** | **1C MCP Server & Hybrid RAG** | 12-tool MCP server for 1C:Enterprise 8 (OData + Windows COM bridge + BSL HTTP service, RBAC `readonly/write/admin`) + Qdrant BM25/MiniLM RRF hybrid search (**22/22 Top-3** in **11.61 ms p95**) | [`onec-mcp/README.md`](onec-mcp/README.md) · [`knowledge-retrieval-pilot.md`](docs/benchmarks/knowledge-retrieval-pilot.md) |
+| **04** | **AI Hub & Multimodal Stack** | LAN gateway, model registry & live bench board (`lab-model`), OpenAI `traceproxy` (TTFT + tok/s footer), coding Open WebUI (`context-plaque`), Vision + `faster-whisper` media filter, ComfyUI (`FLUX.2`, `Wan 2.2`, `Hunyuan3D 2.1`) | [`ai-hub/README.md`](ai-hub/README.md) · [`local-media.md`](docs/benchmarks/local-media.md) |
+| **05** | **Single-GPU Speedups (14B & 27B)** | vLLM `0.82` VRAM tuning frees **2,402 MiB** with 30/30 accuracy; `Qwen3.8-27B Q5_K` built-in **MTP `n=3`** reaches **83.9 tok/s** (+119%); **128K context + Zagitta `gpu-unlock`** hits **53.0 tok/s** cold / **63.5 tok/s** warm at 101K input | [`tuning-manager-14b.md`](docs/benchmarks/tuning-manager-14b.md) · [`llm-speed-27b.md`](docs/benchmarks/llm-speed-27b.md) · [`long-context-27b.md`](docs/benchmarks/long-context-27b.md) |
+| **06** | **3× RTX 3090: ReBAR, PCIe P2P & NCCL** | Identified ASUS TUF OC in `SLOT7` via EEPROM dump, flashed `AS15 → AS41` for **32 GiB BAR1** on all 3 cards, validated all 6 P2P directions in VFIO Q35 VM (**24.71 GB/s** NCCL AllReduce), built `llama-server` with NCCL (**80.72 / 75.30 / 70.26 tok/s** across 16K–128K) and automated live switching via `gpu-manager` | [`three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md) · [`gpu-manager/README.md`](local-llm/gpu-manager/README.md) |
+
+---
+
+## <img src="assets/icons/speed.svg" width="22" height="22" align="absmiddle" alt="" /> Verified Benchmarks
+
+All charts below are rendered directly from verified server measurements. For interactive filtering (16K / 64K / 128K, TTFT vs Decode vs VRAM), open the **[Interactive Benchmark Dashboard](https://sayomiyori.github.io/3x3090-ai-lab/)**.
+
+### 1. 3× RTX 3090 — Qwen3.8 Flash Next (93.67 GB MoE) · Layer vs Tensor P2P vs NCCL
+
+<p align="center">
+  <img src="assets/chart-3gpu-nccl.svg" alt="3x RTX 3090 Qwen3.8 Flash Next Decode Benchmark: Layer Split vs Tensor P2P vs Tensor + NCCL" width="100%" />
+</p>
+
+| Context Window | Input Tokens | Layer Split (No P2P) | Tensor + P2P (Butterfly) | Tensor + P2P + **NCCL 2.27** | Gain vs Layer Split | TTFT (Layer → NCCL) | Peak VRAM (Max GPU) |
+| :---: | ---: | ---: | ---: | ---: | ---: | :---: | ---: |
+| **16K** (`ubatch 2048`) | 16,128 | 66.46 tok/s | 61.61 tok/s | **80.72 tok/s** | **+21.5%** | 5.55 s → **5.02 s** | 23,144 MiB |
+| **64K** (`ubatch 1536`) | 65,280 | 48.29 tok/s | 58.49 tok/s | **75.30 tok/s** | **+55.9%** | 22.32 s → 23.16 s | 24,018 MiB |
+| **128K** (`ubatch 256`) | 130,816 | 35.87 tok/s | 55.29 tok/s | **70.26 tok/s** | **+95.9%** | 53.27 s → 79.99 s | 24,034 MiB |
+
+> **Additional verified 3-GPU results:** Moving MoE experts from RAM to 3× GPU lifted short-prompt decode from **46.50 → 72.03 tok/s** and prefill **3.25×** (`319.65 → 1,038.64 tok/s`). Unsloth MTP speculative decoding reached **84.48 tok/s** at 16K. Full methodology & CMake build flags: [`docs/benchmarks/three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md).
+
+### 2. Single RTX 3090 — Qwen3.8-27B Q5_K Built-In MTP & 128K + `gpu-unlock`
+
+<p align="center">
+  <img src="assets/chart-27b-mtp.svg" alt="Single RTX 3090 Qwen3.8-27B Q5_K MTP Speculative Decoding Benchmark" width="100%" />
+</p>
+
+| Scenario (1× RTX 3090, 24 GiB) | Baseline (No MTP) | MTP `n=1` | MTP `n=2` | **MTP `n=3` (Selected)** | Speedup | Peak VRAM |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Short Code** (~220 tok) | 38.5 tok/s | 55.7 tok/s | 65.1 tok/s | **70.2 tok/s** | **+82%** | 21.8 GiB |
+| **Tool Call** (JSON schema) | 38.3 tok/s | 60.9 tok/s | 72.6 tok/s | **83.9 tok/s** | **+119%** | 21.8 GiB |
+| **33K Context** (real code dump) | 32.3 tok/s | 47.7 tok/s | 56.7 tok/s | **64.8 tok/s** | **+101%** | 21.8 GiB |
+| **62K Context** (real code dump) | 28.5 tok/s | 41.1 tok/s | 49.4 tok/s | **52.3 tok/s** | **+84%** | 21.8 GiB |
+| **101K Cold** (128K ctx, K `q8_0`/V `q4_0` + `gpu-unlock`) | 21.6 tok/s | — | — | **53.0 tok/s** | **+145%** | 23.5 GiB |
+| **101K Warm** (Prefix Cache, 144 tok reply) | 21.8 tok/s (7.15 s) | — | — | **63.5 tok/s (3.02 s)** | **+191%** | 23.5 GiB |
+
+### 3. PCIe P2P Without NVLink (NCCL 2.27.5) & Hybrid RAG (Qdrant)
+
+<p align="center">
+  <img src="assets/chart-p2p-rag.svg" alt="NCCL 3x RTX 3090 PCIe P2P Bus Bandwidth and Hybrid RAG Qdrant Precision" width="100%" />
+</p>
+
+<details>
+<summary><strong>Expand Local Media, 3D Generation &amp; vLLM 14B Benchmark Tables</strong></summary>
+
+#### Local Media & 3D Factory (1× RTX 3090, ComfyUI v0.46.0 / PyTorch 2.9.1 CUDA 12.8)
+
+| Workload | Model | Settings | Measured Result | Report |
+| :--- | :--- | :--- | ---: | :--- |
+| Image (Text → Image) | **FLUX.2 Klein 4B** (BF16) | 512×512, 4 steps | **4.1 s** | [`local-media.md`](docs/benchmarks/local-media.md) |
+| Image Editing (Ref) | **FLUX.2 Klein 4B** (BF16) | 512×512, 4 steps | **4.1 s** (preserves product shape) | [`local-media.md`](docs/benchmarks/local-media.md) |
+| Fast Photoreal Image | **Z-Image Turbo 6B** (BF16) | 512×512, 9 steps | **6.1 s** | [`local-media.md`](docs/benchmarks/local-media.md) |
+| Video (Image → Video) | **Wan 2.2 TI2V-5B** (FP16) | 384×256, 33f / 1280×704, 49f | **10.1 s** / **116.2 s** | [`local-media.md`](docs/benchmarks/local-media.md) |
+| 3D Mesh from Photo | **Hunyuan3D 2.1 Shape** | Product photo → GLB | **36.25 s** | [`three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md) |
+| 3D PBR Material Mesh | **TRELLIS.2** | 512 PBR / 1024 PBR | **145 s** (15.1 GiB) / **758 s** (22.9 GiB) | [`three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md) |
+
+#### Manager Model Tuning — vLLM 0.34.0 `Qwen3-14B-AWQ` (1× RTX 3090, 40,960 ctx)
+
+| Profile | Accuracy | Peak VRAM | Short p50 | Mixed Load p95 | 38K Cold | 38K Prefix Cache |
+| :--- | :---: | ---: | ---: | ---: | ---: | ---: |
+| FP16 KV · `0.92` (Control) | 30/30 | 22,182 MiB | 0.223 s | 3.875 s | 25.14 s | 0.433 s |
+| **FP16 KV · `0.82` (Selected)** | **30/30** | **19,780 MiB (−2.35 GiB)** | **0.221 s** | **3.870 s** | 25.15 s | 0.434 s |
+| FP16 KV · `0.82` + N-gram | 30/30 | 18,950 MiB | 0.243 s | 4.017 s | 25.73 s | 1.097 s |
+
+</details>
+
+---
+
+## <img src="assets/icons/architecture.svg" width="22" height="22" align="absmiddle" alt="" /> System Architecture
+
+The server runs on **AMD EPYC 7543 · 503 GiB RAM · Supermicro H12SSL-i · 3× RTX 3090 (72 GiB VRAM)** and dynamically switches between **Production Split Mode** (3 independent workloads) and **3-GPU VFIO NCCL Mode** (one unified 93.67 GB MoE model with 6-direction PCIe P2P).
+
+```mermaid
+flowchart LR
+    subgraph Clients["Clients & Channels"]
+        OWUI["Open WebUI\n(Managers & Devs)"]
+        WIDGET["Storefront Widget\n(Customers + MAX Handoff)"]
+        CLI["SSH / CLI / Codex"]
+    end
+
+    subgraph Control["AI Hub Control Plane"]
+        GW["LAN Gateway :8775\n(HTTP Basic + Loopback)"]
+        TRACE["TraceProxy :9090\n(TTFT + tok/s Footer)"]
+        AGENT["ailab-agent\n(Shell, Files, Skills, MCP)"]
+        GPUMGR["3-GPU Profile Manager\n(Plan -> Verify -> Switch -> Rollback)"]
+    end
+
+    subgraph ModeA["Mode A: Production Split (Ubuntu Host)"]
+        G0["GPU 0 · RTX 3090\nvLLM Qwen3-14B-AWQ\n1C Manager (85 tok/s)"]
+        G1["GPU 1 · RTX 3090\nllama.cpp Qwen3.8-27B\nMTP n=3 (70-84 tok/s)"]
+        G2["GPU 2 · RTX 3090\nComfyUI + Hunyuan3D\nMedia & 3D Factory"]
+    end
+
+    subgraph ModeB["Mode B: Dedicated 3-GPU VFIO Q35 VM"]
+        VM["All 3× RTX 3090 (32 GiB ReBAR)\nPCIe P2P 6/6 Verified · NCCL 24.71 GB/s\nQwen3.8 Flash Next 16K/64K/128K (70-81 tok/s)"]
+    end
+
+    subgraph Data["Enterprise Data & Retrieval"]
+        ONEC[("1C:Enterprise 8\nOData / COM MCP + Snapshot")]
+        QDRANT[("Qdrant Hybrid RAG\nBM25 + MiniLM RRF")]
+    end
+
+    OWUI --> GW
+    WIDGET --> G0
+    CLI --> AGENT
+    GW --> TRACE
+    GW --> AGENT
+    TRACE --> G0
+    TRACE --> G1
+    AGENT --> ONEC
+    G0 --> ONEC
+    G0 --> QDRANT
+    GPUMGR -.->|"Production Layout"| ModeA
+    GPUMGR -.->|"VFIO Passthrough"| ModeB
+
+    classDef dark fill:#1E293B,stroke:#334155,color:#F8FAFC
+    classDef green fill:#052E16,stroke:#22C55E,color:#DCFCE7
+    classDef cyan fill:#082F49,stroke:#38BDF8,color:#E0F2FE
+    classDef purple fill:#2E1065,stroke:#A855F7,color:#F3E8FF
+    class OWUI,WIDGET,CLI dark
+    class GW,TRACE,AGENT,GPUMGR cyan
+    class G0,G1,G2,VM green
+    class ONEC,QDRANT purple
 ```
 
-Три теста используют вымышленные товары и работают без GPU, модели и подключения к 1С. Они проверяют, например, что XL и 2XL различаются, уточнение «10 oz» сохраняется, а пропущенный остаток не превращается в ноль. В конце появится `OK`. Для запуска HTTP-виджета с собственным каталогом понадобятся дополнительные зависимости и адрес JSON-снимка. [Настройка публичного демо](manager-demo/README.md)
+### Universal Practical Example (Live Inventory / ERP Tool Call)
 
-## Замеры на RTX 3090
+> **Operator / Dev** — How many Kingston KC3000 NVMe SSDs are available right now?
+> **Assistant** — Which capacity do you need — `1 TB` or `2 TB`?
+> **Operator / Dev** — `2 TB`. Check both North and Central warehouses.
+> **Assistant** — As of 12:00 UTC: **North** has **14 free units** (`18 in stock − 4 reserved`), **Central** has **0**.
 
-На стенде 3x3090 AI Lab три RTX 3090 по 24 ГиБ. В обычном режиме у каждой своя задача. Для замеров Flash Next все три карты выделяли одной модели. [Конфигурация стенда](STATUS.md#проверка-28-ноября)
+Available quantity is computed deterministically in application code as `stock − reserve` per exact SKU variant and warehouse — never guessed by the LLM. Confirmed `0` is strictly separated from a missing warehouse row (`unknown`), and if the upstream ERP/1C endpoint is unreachable, the service degrades gracefully to the latest signed snapshot and displays its exact timestamp.
 
-- **GPU 0** — менеджер 1С, Qwen3-14B-AWQ.
-- **GPU 1** — чат и код, Qwen 27B.
-- **GPU 2** — генерация 3D, Hunyuan3D 2.1.
+---
 
-| Модель | Результат | Отчёт |
-| --- | --- | --- |
-| Flash Next (3 GPU) | 46,5 → 72,0 ток/с | [Скорость](docs/three-3090-flash-next.md) |
-| Qwen 27B | 38,5 → 70,2 ток/с | [MTP](docs/llm-speed-27b.md) |
-| Qwen 14B и 9B | 17 из 17 ответов у обеих | [Каталог](docs/catalog-assistant.md) |
-| Wan 2.2 | 49 кадров за 116,2 с | [Видео](docs/local-media.md) |
+## <img src="assets/icons/faq.svg" width="22" height="22" align="absmiddle" alt="" /> New Here? Plain-Language Decoder
 
-Скорость генерации сравнивали на коротком запросе. Отдельно измерили [скорость 27B на длинном входе](docs/long-context-27b.md) и [расход видеопамяти у 14B](docs/tuning-manager-14b.md).
+Not familiar with every GPU, virtualization, or LLM acronym yet? Here is the quick cheat-sheet — read the **[Full Plain-Language Decoder (`docs/glossary.md`)](docs/glossary.md)** (or [Russian version](docs/glossary-ru.md)) for analogies, real numbers, and *"why this approach instead of another"*:
 
-## Руководства по компонентам
+| Term | In Plain Words | Why We Use It Here |
+| :--- | :--- | :--- |
+| **`VRAM` vs `RAM`** | GPU's cutting board (`936 GB/s`) vs hallway pantry (`DDR4`). | Keeping MoE experts in `72 GiB VRAM` lifted speed **46.5 → 72.0 tok/s**. |
+| **`GGUF` / `Q5_K` / `AWQ`** | Lossless-feeling smart compression for neural weights. | Shrinks a ~54 GB `27B` model to `19.5 GB` so it fits one 24 GB card with long context. |
+| **`Prefill`, `TTFT`, `Decode`** | Reading speed, wait until 1st char, and typing speed (`tok/s`). | Separates cold prompt reading (`TTFT`) from live streaming speed (`Decode`). |
+| **`MTP` (`draft-mtp`)** | Built-in autocomplete guessing 3 tokens per memory pass. | Boosts `27B` from **38.3 → 83.9 tok/s (+119%)** with zero extra draft models. |
+| **`PCIe P2P` + `32G ReBAR`** | Direct GPU-to-GPU highway bypassing CPU RAM (`BAR1 = 32 GiB`). | RTX 3090 NVLink bridges only link 2 GPUs; PCIe P2P links **all 3 at 24.71 GB/s (7.9×)**. |
+| **`Tensor Parallel + NCCL`** | All 3 GPUs compute every layer together instead of waiting in line. | Nearly doubles `128K` speed vs Layer Split (**70.26 vs 35.87 tok/s, +95.9%**). |
+| **`VFIO Q35 VM`** | Isolated Linux VM temporarily borrowing all 3 physical GPUs. | Unlocks 6/6 P2P links cleanly without patching or risking the host Ubuntu OS. |
+| **`MCP` + `Hybrid RAG`** | Safe read-only DB adapter (`MCP`) + keyword/vector search (`Qdrant`). | Eliminates hallucinated numbers and hits **22/22 Top-3** doc retrieval in **11.61 ms**. |
 
-- **Связать локальную LLM с 1С.** Права и варианты подключения к базе описаны в руководстве по MCP. В публичной копии есть примеры и инструкции. Для рабочего каталога отдельно нужны компоненты менеджера, настройки и данные. [MCP для 1С](onec-mcp/README.md) · [Проверка связи](docs/manager-link-recovery.md)
-- **Задавать вопросы по документам, фото и видео.** В Open WebUI поиск по документам использует RAG, изображения и видео обрабатывает модель зрения, голос распознаёт faster-whisper. [Модели и проверки Open WebUI](docs/chat-model-stack.md) · [Фильтр вложений и инструменты Linux](local-llm/README.md)
-- **Найти инструкцию по экипировке.** В пилоте сравнили поиск по словам и по смыслу на одном наборе вопросов. [Гибридный поиск в Qdrant](docs/knowledge-retrieval-pilot.md)
-- **Управлять моделями и агентом.** В AI Hub собраны доска моделей, шлюз локальной сети и диагностика запросов. Для работы с кодом есть отдельная конфигурация Open WebUI. [AI Hub](ai-hub/README.md) · [Рабочее место разработчика](openwebui-coding/README.md)
-- **Разобраться со службой после перезагрузки.** В руководствах собраны настройки автозапуска и разбор ошибок веб-чата. [Службы systemd](systemd/README.md) · [Диагностика Open WebUI](openwebui-errors-ru.md)
+---
 
-[Вся документация](docs/README.md) · [Правила публикации](AGENTS.md)
+## <img src="assets/icons/terminal.svg" width="22" height="22" align="absmiddle" alt="" /> Quick Start (No GPU Required)
+
+You can verify the catalog logic, security guards, 3-GPU state machine, and 1C MCP server locally in under 10 seconds with **Python 3** and **Node.js 20+** — no GPUs, model weights, or 1C credentials required:
+
+```bash
+# 1. Retail catalog & clarification logic (3 tests)
+python -m unittest discover -s manager-demo -p test_archive_catalog.py -v
+
+# 2. Storefront assistant, slang & prompt-injection security (39 tests, requires fastapi + httpx)
+PYTHONPATH=manager-demo:manager-demo/web python -m unittest discover -s manager-demo/web -p "test_*.py" -v
+
+# 3. 3-GPU VFIO / NCCL switcher & rollback safety (11 tests)
+python -m unittest discover -s local-llm/gpu-manager -v
+
+# 4. 1C:Enterprise MCP server against local mock OData (9 integration checks)
+cd onec-mcp && npm test
+```
+
+---
+
+## <img src="assets/icons/folder.svg" width="22" height="22" align="absmiddle" alt="" /> Repository Map
+
+Everything is grouped by layer so you can jump straight to the configs, benchmarks, or runnable tools you need:
+
+| Module | Layer | What's Inside | Entry Point |
+| :--- | :--- | :--- | :--- |
+| <img src="assets/icons/hub.svg" width="18" height="18" align="absmiddle" alt="" /> **`ai-hub/`** | Control Plane | Live model benchmark board, autonomous coding agent (`ailab-agent`), LAN gateway (`:8775`), OpenAI `traceproxy` (`:9090`), model registry (`lab-model`) | [`ai-hub/README.md`](ai-hub/README.md) |
+| <img src="assets/icons/gpu.svg" width="18" height="18" align="absmiddle" alt="" /> **`local-llm/`** | Multi-GPU & Media | Dynamic 3-GPU VFIO/NCCL profile switcher (`gpu-manager`), Flash Next 16K–128K configs & benchmark client, Open WebUI Vision + `faster-whisper` media filter, `gpu-status` telemetry CLI | [`local-llm/README.md`](local-llm/README.md) · [`gpu-manager`](local-llm/gpu-manager/README.md) |
+| <img src="assets/icons/database.svg" width="18" height="18" align="absmiddle" alt="" /> **`onec-mcp/`** | 1C Integration | Node.js 20+ MCP server for 1C:Enterprise 8 (12 tools, OData + Windows COM bridge, BSL HTTP service for document posting, RBAC, dry-run, audit JSONL) | [`onec-mcp/README.md`](onec-mcp/README.md) |
+| <img src="assets/icons/shield.svg" width="18" height="18" align="absmiddle" alt="" /> **`manager-demo/`** | Inventory & API Demo | Offline catalog search, domain terminology lexicon, FastAPI customer widget, bundle/cart math, operator handoff, 42 unit & security tests | [`manager-demo/README.md`](manager-demo/README.md) |
+| <img src="assets/icons/search.svg" width="18" height="18" align="absmiddle" alt="" /> **`knowledge-pilot/`** | Hybrid RAG | Reproducible Qdrant in-memory + FastEmbed benchmark comparing BM25, Multilingual MiniLM, and Reciprocal Rank Fusion (RRF) | [`knowledge-retrieval-pilot.md`](docs/benchmarks/knowledge-retrieval-pilot.md) |
+| <img src="assets/icons/media.svg" width="18" height="18" align="absmiddle" alt="" /> **`openwebui-coding/`** | Dev Workspace | Docker Compose for coding Open WebUI, context compaction settings, `bench_context_guard.py`, live `context-plaque.user.js` token meter | [`openwebui-coding/README.md`](openwebui-coding/README.md) |
+| <img src="assets/icons/server.svg" width="18" height="18" align="absmiddle" alt="" /> **`systemd/`** | Operations | Ubuntu 24.04 user systemd units, GPU UUID pinning, 1C SSH link guard timer, autostart installer, 14B & 27B tuning benchmark suites | [`systemd/README.md`](systemd/README.md) |
+| <img src="assets/icons/tools.svg" width="18" height="18" align="absmiddle" alt="" /> **`tools/`** | CLI Utilities | `codex2owui.py` & `codex2owui_context.py` (Codex CLI → Open WebUI migrators), `openwebui_error_explainer.py` (layered error diagnostics) | [`tools/README.md`](tools/README.md) |
+| <img src="assets/icons/docs.svg" width="18" height="18" align="absmiddle" alt="" /> **`docs/`** | Knowledge Base | Plain-language [`glossary.md`](docs/glossary.md) + deep reports: `benchmarks/`, `infrastructure/`, `assistants/`, `diagnostics/`, `i18n/` | [`docs/README.md`](docs/README.md) |
+| <img src="assets/icons/speed.svg" width="18" height="18" align="absmiddle" alt="" /> **`site/`** | Web Portal | Zero-dependency interactive GitHub Pages dashboard with live filterable charts, 3-GPU layout switcher, i18n, and JSON-LD SEO metadata | [`site/index.html`](site/index.html) |
+| <img src="assets/icons/folder.svg" width="18" height="18" align="absmiddle" alt="" /> **`archive/`** | History | Early 2-GPU `lan-hub/` snapshot preserved for reference | [`archive/README.md`](archive/README.md) |
+
+---
+
+## <img src="assets/icons/faq.svg" width="22" height="22" align="absmiddle" alt="" /> Technical FAQ
+
+<details>
+<summary><strong>Can you enable PCIe P2P on 3× RTX 3090 without NVLink on Supermicro H12SSL-i (AMD EPYC 7543)?</strong></summary>
+
+Yes — inside a **QEMU/KVM Q35 + OVMF + VFIO** Linux guest with **32 GiB BAR1 (Resizable BAR)** enabled on all three cards, a 256 GiB MMIO64 window, the modified open NVIDIA kernel module (`610.57.04` / aikitoria patch), and `NCCL_P2P_LEVEL=SYS`. All 6 directional `owner_verify` memory checks passed with 0 errors and NCCL 2.27.5 AllReduce jumped from **3.14 GB/s (SHM)** to **24.71 GB/s (7.9×)**. One card (`ASUS TUF RTX 3090 OC` in `SLOT7`) shipped with VBIOS `AS15` (256 MiB BAR1 cap) and required flashing to official `AS41` via `RTX3090_V4.exe` in a single-GPU Windows VM first. Full log: [`docs/benchmarks/three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md).
+
+</details>
+
+<details>
+<summary><strong>Does llama.cpp Tensor Parallelism + NCCL actually beat Layer Split on 3× RTX 3090?</strong></summary>
+
+At **16K** context, Tensor + P2P without NCCL (`61.61 tok/s`) actually trailed Layer Split (`66.46 tok/s`), but compiling `llama-server` with `-DGGML_CUDA_NCCL=ON` (`GGML_CUDA_ALLREDUCE=nccl`, `GGML_CUDA_P2P=1`, `NCCL_P2P_LEVEL=SYS`) pushed decode to **80.72 tok/s** at 16K (**+21.5%**), **75.30 tok/s** at 64K (**+55.9%**), and **70.26 tok/s** at 128K (**+95.9%** over Layer Split's `35.87 tok/s`), while reducing 16K TTFT to **5.02 s**. Trade-off: tensor mode requires unquantized `f16` KV cache and longer cold TTFT at 128K (`79.99 s` vs `51.98 s` layer split).
+
+</details>
+
+<details>
+<summary><strong>How do you speed up Qwen3.8-27B Q5_K on a single RTX 3090 without changing weights?</strong></summary>
+
+Qwen3.5/3.8 GGUF files already embed a Multi-Token Prediction (MTP) head (`blk.64.nextn.*`) that `llama.cpp` ignores by default. Enabling `--spec-type draft-mtp --spec-draft-n-max 3` accelerates decode by **+82% to +119%** (**38.5 → 70.2 tok/s** short code, **38.3 → 83.9 tok/s** tool calling) at only ~1.2 GiB extra VRAM. Combining K `q8_0` / V `q4_0` + MTP `n=3` + Zagitta `gpu-unlock` sustains **128K context** on a single 24 GiB card at **53.0 tok/s** cold / **63.5 tok/s** warm on 101K input tokens.
+
+</details>
+
+<details>
+<summary><strong>How do you connect a local LLM or AI agent to 1C:Enterprise 8 safely?</strong></summary>
+
+[`onec-mcp/`](onec-mcp/README.md) exposes **12 MCP tools** over 1C Standard OData (or Windows COM bridge when OData isn't published) plus an optional BSL HTTP service (`HTTPService-ailab.bsl`) for document posting. Safety is enforced in code: default `ONEC_MODE=readonly` blocks all writes before the network layer, `ONEC_ALLOW`/`ONEC_DENY` globs scope accessible objects, `dryRun: true` previews mutations, calls serialize sequentially, and `ONEC_AUDIT` logs every invocation to JSONL.
+
+</details>
+
+<details>
+<summary><strong>What is the difference between working production features and pilot/experimental components?</strong></summary>
+
+- **Verified in production / repeatable tests:** Ubuntu systemd stack, vLLM 14B manager (`0.92` active, `0.82` verified candidate), 27B MTP + `gpu-unlock`, 3× RTX 3090 VFIO NCCL Flash Next + `gpu-manager` switcher, offline retail catalog & security tests (42 tests), 1C OData MCP integration mock (9 tests), ComfyUI / Hunyuan3D / Wan 2.2 runs.
+- **Pilot / requires site-specific setup:** Hybrid Qdrant RAG wiring into live chats, 1C live document posting & power-loss recovery sign-off, Flowise workflows, and private 1C credentials / GGUF weights. See [`STATUS.md`](STATUS.md) for the latest verification snapshot.
+
+</details>
+
+---
+
+<div align="center">
+
+<sub>Built &amp; benchmarked by <a href="https://github.com/sayomiyori">@sayomiyori</a> · <a href="docs/README.md">All Documentation</a> · <a href="docs/glossary.md">Plain-Language Glossary</a> · <a href="STATUS.md">Server Status</a> · <a href="llms.txt">llms.txt</a></sub>
+
+</div>

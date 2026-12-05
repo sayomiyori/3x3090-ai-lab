@@ -194,10 +194,10 @@ def competition_answer(question, previous=()):
         f"[{rule['document']}]({rule['url']}). Источник проверен {knowledge()['checked']}.",
     ]
     if "shop" in rule:
-        lines.append(f"[Варианты для проверки в каталоге 3x3090 AI Lab]({rule['shop']}).")
+        lines.append(f"[Варианты для проверки в каталоге DemoGear]({rule['shop']}).")
     for model in knowledge()["models"]:
         if rule["name"] in model["rules"] and words(model["type"]) <= words(query):
-            lines.append(f"В карточке 3x3090 AI Lab есть отметка о допуске модели [{model['name']}]({model['url']}).")
+            lines.append(f"В карточке DemoGear есть отметка о допуске модели [{model['name']}]({model['url']}).")
     category = "возрастная и весовая категории" if rule["name"].startswith("Бокс,") else "возрастная группа"
     lines.append(f"Для проверки конкретной модели нужны положение турнира, {category}, маркировка и артикул изделия.")
     return "\n".join(lines)

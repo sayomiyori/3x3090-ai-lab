@@ -1,6 +1,6 @@
 # Open WebUI для разработки
 
-[К репозиторию](../README.md) · [Чат и медиа](../docs/chat-model-stack.md) · [Диагностика](../openwebui-errors-ru.md)
+[К репозиторию](../README.md) · [Чат и медиа](../docs/infrastructure/chat-model-stack.md) · [Диагностика](../docs/diagnostics/openwebui-errors-ru.md)
 
 Отдельный набор настроек для работы с длинным кодом в Open WebUI: Docker Compose, свёртка контекста, фильтр и индикатор над полем ввода.
 

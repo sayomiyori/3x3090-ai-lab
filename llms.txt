@@ -1,0 +1,54 @@
+# 3x3090 AI Lab
+
+> Hardware-verified engineering toolkit and benchmark archive for building a self-hosted 3x RTX 3090 (72 GiB VRAM) local AI server on Ubuntu 24.04, AMD EPYC 7543, and Supermicro H12SSL-i — covering PCIe P2P without NVLink (QEMU/KVM VFIO Q35 + 32 GiB ReBAR + NCCL 2.27), llama.cpp Tensor Parallelism & MTP speculative decoding, vLLM 14B tuning, 1C:Enterprise 8 MCP server (OData + COM), Open WebUI multimodal & coding setup, Qdrant Hybrid RAG, and ComfyUI media/3D generation.
+
+Repository: https://github.com/sayomiyori/3x3090-ai-lab
+Interactive Dashboard: https://sayomiyori.github.io/3x3090-ai-lab/
+Full LLM Digest: https://raw.githubusercontent.com/sayomiyori/3x3090-ai-lab/main/llms-full.txt
+
+## Headline Verified Numbers
+
+- **3x RTX 3090 PCIe P2P without NVLink (H12SSL-i, VFIO Q35 VM, 32 GiB BAR1, aikitoria 610.57.04, `NCCL_P2P_LEVEL=SYS`)**: 6/6 directional `owner_verify` passes, 0 errors, NCCL 2.27.5 AllReduce 64 MiB **24.71 GB/s** vs 3.14 GB/s SHM (**7.9x speedup**).
+- **ASUS TUF RTX 3090 OC (`SLOT7`) ReBAR VBIOS fix**: Identified via EEPROM dump (`TUF-RTX3090-O24G-2I3S`), flashed official `RTX3090_V4.exe` from `94.02.42.00.AS15` (256 MiB BAR1 cap) to `94.02.42.00.AS41` (32 GiB BAR1) inside a single-GPU Windows VM.
+- **3x RTX 3090 Qwen3.8 Flash Next UD-IQ4_XS (93.67 GB MoE, llama.cpp b12375 + NCCL)**:
+  - 16K context (16,128 in): **80.72 tok/s** decode, **5.02 s** TTFT (vs 66.46 tok/s layer split, +21.5%)
+  - 64K context (65,280 in): **75.30 tok/s** decode, **23.16 s** TTFT (vs 48.29 tok/s layer split, +55.9%)
+  - 128K context (130,816 in): **70.26 tok/s** decode, **79.99 s** TTFT (vs 35.87 tok/s layer split, +95.9%)
+  - MoE experts RAM -> GPU offload: 46.50 -> 72.03 tok/s decode, 3.25x prefill (319.65 -> 1,038.64 tok/s)
+- **1x RTX 3090 Qwen3.8-27B Q5_K Built-in MTP (`--spec-type draft-mtp --spec-draft-n-max 3`)**:
+  - Short code: 38.5 -> **70.2 tok/s** (+82%)
+  - Tool call JSON: 38.3 -> **83.9 tok/s** (+119%)
+  - 33K / 62K context: 32.3 -> **64.8 tok/s** (+101%) / 28.5 -> **52.3 tok/s** (+84%)
+  - 128K context (101K cold input) + Zagitta `gpu-unlock` + K `q8_0` / V `q4_0`: 21.6 -> **53.0 tok/s** cold (+145%), **63.5 tok/s** warm, prefill +6.9% (781.4 -> 835.6 tok/s).
+- **1x RTX 3090 vLLM 0.34.0 Qwen3-14B-AWQ**: `--gpu-memory-utilization 0.82` frees **2,402 MiB** with **30/30** accuracy and 0.221 s short p50.
+- **Qdrant Hybrid RAG (BM25 + Multilingual MiniLM + RRF)**: **20/22 Top-1**, **22/22 Top-3 (100%)** at **11.61 ms p95** on CPU.
+- **Local Media & 3D (1x RTX 3090)**: FLUX.2 Klein 4B 4.1 s, Z-Image Turbo 6.1 s, Wan 2.2 TI2V-5B 10.1 s (33f) / 116.2 s (49f 704p), Hunyuan3D 2.1 Shape 36.25 s.
+
+## Core Documentation
+
+- [English Overview](README.md)
+- [Russian Overview](README.ru.md)
+- [Plain-Language AI & Hardware Glossary (EN)](docs/glossary.md)
+- [Plain-Language AI & Hardware Glossary (RU)](docs/glossary-ru.md)
+- [Documentation Hub](docs/README.md)
+- [Server Status Snapshot](STATUS.md)
+- [3x RTX 3090 Flash Next, ReBAR, VBIOS, PCIe P2P & NCCL](docs/benchmarks/three-3090-flash-next.md)
+- [Qwen3.8-27B MTP Speculative Decoding on 1x RTX 3090](docs/benchmarks/llm-speed-27b.md)
+- [128K Long Context & Zagitta gpu-unlock on 1x RTX 3090](docs/benchmarks/long-context-27b.md)
+- [vLLM Qwen3-14B-AWQ Tuning](docs/benchmarks/tuning-manager-14b.md)
+- [Local Media & 3D Generation (ComfyUI, Wan 2.2, FLUX.2)](docs/benchmarks/local-media.md)
+- [Hybrid RAG Pilot (Qdrant BM25 + MiniLM + RRF)](docs/benchmarks/knowledge-retrieval-pilot.md)
+- [Ubuntu 24.04 Bare-Metal Server Setup](docs/infrastructure/server-setup.md)
+- [Open WebUI Multimodal Stack](docs/infrastructure/chat-model-stack.md)
+- [1C Link Recovery & Fallback Snapshots](docs/infrastructure/manager-link-recovery.md)
+- [Retail & 1C Catalog Assistants](docs/assistants/catalog-assistant.md)
+
+## Runnable Modules
+
+- [AI Hub (Board, Agent, Gateway, TraceProxy)](ai-hub/README.md)
+- [3-GPU VFIO/NCCL Profile Switcher (`local-llm/gpu-manager`)](local-llm/gpu-manager/README.md)
+- [1C:Enterprise 8 MCP Server (`onec-mcp`)](onec-mcp/README.md)
+- [Open WebUI Coding Workspace (`openwebui-coding`)](openwebui-coding/README.md)
+- [Retail Catalog & Storefront Demo (`manager-demo`)](manager-demo/README.md)
+- [Ubuntu Systemd Units & Tuning Suites (`systemd`)](systemd/README.md)
+- [Standalone CLI Tools (`tools`)](tools/README.md)

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="416" viewBox="0 0 1200 416" role="img" aria-label="3x RTX 3090 Qwen3.8 Flash Next Decode Benchmark: Layer Split vs Tensor P2P vs Tensor + NCCL">
+  <defs>
+    <linearGradient id="barSlate" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#94A3B8"/><stop offset="100%" stop-color="#475569"/></linearGradient>
+    <linearGradient id="barCyan" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0284C7"/></linearGradient>
+    <linearGradient id="barGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4ADE80"/><stop offset="100%" stop-color="#16A34A"/></linearGradient>
+  </defs>
+  <style>
+    .sans { font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+
+  <rect width="1200" height="416" rx="16" fill="#0F172A" stroke="#334155" stroke-width="1.5"/>
+  <text x="36" y="42" class="sans" font-size="20" font-weight="700" fill="#F8FAFC">3× RTX 3090 — Qwen3.8 Flash Next (93.67 GB MoE) Decode Speed (tok/s)</text>
+  <text x="36" y="65" class="sans" font-size="13" fill="#94A3B8">llama.cpp b12375 · UD-IQ4_XS · Q35/VFIO VM · 32 GiB ReBAR · Mediated over 3 runs per context window</text>
+
+  <!-- Legend -->
+  <g transform="translate(848, 28)">
+    <rect x="0" y="0" width="12" height="12" rx="3" fill="#64748B"/><text x="18" y="10.5" class="sans" font-size="12" fill="#CBD5E1">Layer Split (No P2P)</text>
+    <rect x="0" y="20" width="12" height="12" rx="3" fill="#38BDF8"/><text x="18" y="30.5" class="sans" font-size="12" fill="#CBD5E1">Tensor + PCIe P2P (Butterfly)</text>
+    <rect x="0" y="40" width="12" height="12" rx="3" fill="#22C55E"/><text x="18" y="50.5" class="sans" font-size="12" font-weight="600" fill="#86EFAC">Tensor + P2P + NCCL 2.27</text>
+  </g>
+
+  <!-- Chart Axis -->
+  <line x1="76" y1="330" x2="824" y2="330" stroke="#334155" stroke-width="1.5"/>
+  <line x1="76" y1="330.0" x2="824" y2="330.0" stroke="#1E293B" stroke-width="1.2" stroke-dasharray="4 4"/><text x="64" y="334.0" text-anchor="end" class="mono" font-size="11.5" fill="#64748B">0</text><line x1="76" y1="283.3" x2="824" y2="283.3" stroke="#1E293B" stroke-width="1.2" stroke-dasharray="4 4"/><text x="64" y="287.3" text-anchor="end" class="mono" font-size="11.5" fill="#64748B">20</text><line x1="76" y1="236.7" x2="824" y2="236.7" stroke="#1E293B" stroke-width="1.2" stroke-dasharray="4 4"/><text x="64" y="240.7" text-anchor="end" class="mono" font-size="11.5" fill="#64748B">40</text><line x1="76" y1="190.0" x2="824" y2="190.0" stroke="#1E293B" stroke-width="1.2" stroke-dasharray="4 4"/><text x="64" y="194.0" text-anchor="end" class="mono" font-size="11.5" fill="#64748B">60</text><line x1="76" y1="143.3" x2="824" y2="143.3" stroke="#1E293B" stroke-width="1.2" stroke-dasharray="4 4"/><text x="64" y="147.3" text-anchor="end" class="mono" font-size="11.5" fill="#64748B">80</text><rect x="111.0" y="174.9" width="54" height="155.1" rx="6" fill="url(#barSlate)"/><text x="138.0" y="166.9" text-anchor="middle" class="mono" font-size="12.5" font-weight="600" fill="#CBD5E1">66.46</text><rect x="177.0" y="186.2" width="54" height="143.8" rx="6" fill="url(#barCyan)"/><text x="204.0" y="178.2" text-anchor="middle" class="mono" font-size="12.5" font-weight="600" fill="#7DD3FC">61.61</text><rect x="243.0" y="141.7" width="54" height="188.3" rx="6" fill="url(#barGreen)"/><text x="270.0" y="133.7" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#86EFAC">80.72</text><rect x="148" y="86" width="112" height="22" rx="11" fill="#052E16" stroke="#22C55E" stroke-opacity="0.55" stroke-width="1"/><text x="204" y="101" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#86EFAC">+21% vs Layer</text><text x="204" y="356" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#F8FAFC">16K Context</text><text x="204" y="375" text-anchor="middle" class="mono" font-size="11.5" fill="#94A3B8">16,128 in · 5.02 s TTFT</text><rect x="359.0" y="217.3" width="54" height="112.7" rx="6" fill="url(#barSlate)"/><text x="386.0" y="209.3" text-anchor="middle" class="mono" font-size="12.5" font-weight="600" fill="#CBD5E1">48.29</text><rect x="425.0" y="193.5" width="54" height="136.5" rx="6" fill="url(#barCyan)"/><text x="452.0" y="185.5" text-anchor="middle" class="mono" font-size="12.5" font-weight="600" fill="#7DD3FC">58.49</text><rect x="491.0" y="154.3" width="54" height="175.7" rx="6" fill="url(#barGreen)"/><text x="518.0" y="146.3" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#86EFAC">75.30</text><rect x="396" y="86" width="112" height="22" rx="11" fill="#052E16" stroke="#22C55E" stroke-opacity="0.55" stroke-width="1"/><text x="452" y="101" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#86EFAC">+56% vs Layer</text><text x="452" y="356" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#F8FAFC">64K Context</text><text x="452" y="375" text-anchor="middle" class="mono" font-size="11.5" fill="#94A3B8">65,280 in · 23.16 s TTFT</text><rect x="607.0" y="246.3" width="54" height="83.7" rx="6" fill="url(#barSlate)"/><text x="634.0" y="238.3" text-anchor="middle" class="mono" font-size="12.5" font-weight="600" fill="#CBD5E1">35.87</text><rect x="673.0" y="201.0" width="54" height="129.0" rx="6" fill="url(#barCyan)"/><text x="700.0" y="193.0" text-anchor="middle" class="mono" font-size="12.5" font-weight="600" fill="#7DD3FC">55.29</text><rect x="739.0" y="166.1" width="54" height="163.9" rx="6" fill="url(#barGreen)"/><text x="766.0" y="158.1" text-anchor="middle" class="mono" font-size="12.5" font-weight="700" fill="#86EFAC">70.26</text><rect x="644" y="86" width="112" height="22" rx="11" fill="#052E16" stroke="#22C55E" stroke-opacity="0.55" stroke-width="1"/><text x="700" y="101" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#86EFAC">+96% vs Layer</text><text x="700" y="356" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#F8FAFC">128K Context</text><text x="700" y="375" text-anchor="middle" class="mono" font-size="11.5" fill="#94A3B8">130,816 in · 79.99 s TTFT</text>
+
+  <!-- Right Side Telemetry Summary Panel -->
+  <g transform="translate(848, 104)">
+    <rect width="318" height="276" rx="12" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+    <text x="20" y="32" class="mono" font-size="12" font-weight="700" fill="#38BDF8">KEY HARDWARE INSIGHTS</text>
+    <line x1="20" y1="44" x2="298" y2="44" stroke="#334155" stroke-width="1"/>
+
+    <text x="20" y="72" class="sans" font-size="12.5" fill="#94A3B8">MoE Experts CPU → GPU (3 GPU)</text>
+    <text x="20" y="96" class="mono" font-size="18" font-weight="700" fill="#22C55E">46.50 → 72.03 tok/s</text>
+    <text x="20" y="114" class="mono" font-size="11.5" fill="#CBD5E1">Prefill 3.25× (319.7 → 1,038.6 tok/s)</text>
+
+    <line x1="20" y1="132" x2="298" y2="132" stroke="#334155" stroke-width="1"/>
+    <text x="20" y="158" class="sans" font-size="12.5" fill="#94A3B8">128K NCCL Gain vs Layer Split</text>
+    <text x="20" y="182" class="mono" font-size="18" font-weight="700" fill="#38BDF8">+95.9% Decode</text>
+    <text x="20" y="200" class="mono" font-size="11.5" fill="#CBD5E1">35.87 → 70.26 tok/s · Peak 24,034 MiB</text>
+
+    <line x1="20" y1="218" x2="298" y2="218" stroke="#334155" stroke-width="1"/>
+    <text x="20" y="244" class="sans" font-size="12.5" fill="#94A3B8">Unsloth MTP Speculative (16K)</text>
+    <text x="20" y="266" class="mono" font-size="18" font-weight="700" fill="#F59E0B">84.48 tok/s</text>
+  </g>
+</svg>

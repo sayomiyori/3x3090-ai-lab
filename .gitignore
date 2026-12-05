@@ -1,10 +1,41 @@
-# Публичный репозиторий. Каждый новый путь добавляем после проверки содержимого.
+# Отслеживаемые пути проекта
 /*
 !/.gitignore
 !/.gitattributes
 !/AGENTS.md
 !/README.md
+!/README.ru.md
 !/STATUS.md
+!/llms.txt
+!/llms-full.txt
+
+# GitHub Pages workflow
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/pages.yml
+
+# Графика, иконки и графики бенчмарков
+!/assets/
+/assets/*
+!/assets/hero-banner.svg
+!/assets/chart-3gpu-nccl.svg
+!/assets/chart-27b-mtp.svg
+!/assets/chart-p2p-rag.svg
+!/assets/icons/
+/assets/icons/*
+!/assets/icons/*.svg
+
+# Интерактивный дашборд GitHub Pages
+!/site/
+/site/*
+!/site/.nojekyll
+!/site/index.html
+!/site/styles.css
+!/site/app.js
+!/site/robots.txt
+!/site/sitemap.xml
 
 # Публикуемые компоненты LocalLLM
 !/local-llm/
@@ -25,9 +56,12 @@
 !/local-llm/media/ailab-media-vision.service
 !/local-llm/media/webui.env.example
 
-# LAN-обвязка: исходники доски, агента, шлюза и trace-прокси
-!/lan-hub/
-!/lan-hub/**
+# Архив ранней версии LAN Hub
+!/archive/
+/archive/*
+!/archive/README.md
+!/archive/lan-hub/
+!/archive/lan-hub/**
 
 # systemd-конфиги сервера ailab-llm: юниты, drop-in, установщик
 !/systemd/
@@ -54,44 +88,66 @@
 !/systemd/tuning-27b/rollback.sh
 !/systemd/tuning-27b/aggr.py
 
-# Публичные статьи
+# Публичные статьи (отсортированы по разделам)
 !/docs/
 /docs/*
 !/docs/README.md
-!/docs/catalog-assistant.md
-!/docs/local-media.md
-!/docs/three-3090-flash-next.md
-!/docs/server-setup.md
-!/docs/chat-model-stack.md
-!/docs/llm-speed-27b.md
-!/docs/long-context-27b.md
-!/docs/tuning-manager-14b.md
-
-# Публичное описание и патч менеджерского поиска
-!/docs/manager-dialog.md
-!/docs/manager-dialog.patch
+!/docs/glossary.md
+!/docs/glossary-ru.md
+!/docs/benchmarks/
+/docs/benchmarks/*
+!/docs/benchmarks/three-3090-flash-next.md
+!/docs/benchmarks/llm-speed-27b.md
+!/docs/benchmarks/long-context-27b.md
+!/docs/benchmarks/tuning-manager-14b.md
+!/docs/benchmarks/local-media.md
+!/docs/benchmarks/knowledge-retrieval-pilot.md
+!/docs/infrastructure/
+/docs/infrastructure/*
+!/docs/infrastructure/server-setup.md
+!/docs/infrastructure/chat-model-stack.md
+!/docs/infrastructure/manager-link-recovery.md
+!/docs/assistants/
+/docs/assistants/*
+!/docs/assistants/catalog-assistant.md
+!/docs/assistants/manager-dialog.md
+!/docs/assistants/manager-dialog.patch
+!/docs/assistants/manager-qa-2026-11-25.md
+!/docs/assistants/manager-equipment-slang.md
+!/docs/assistants/storefront-knowledge-2026-11-25.md
+!/docs/assistants/storefront-widget-cards-2026-11-25.md
+!/docs/assistants/storefront-security-2026-11-25.md
+!/docs/diagnostics/
+/docs/diagnostics/*
+!/docs/diagnostics/openwebui-errors-ru.md
+!/docs/i18n/
+/docs/i18n/*
+!/docs/i18n/README.zh-CN.md
+!/docs/i18n/README.es.md
+!/docs/i18n/README.de.md
 
 # Устойчивость менеджерского канала к недоступности 1С и перезагрузкам
-!/docs/manager-link-recovery.md
 !/systemd/ailab-vllm.service
 !/systemd/ailab-link-guard.service
 !/systemd/ailab-link-guard.timer
 !/systemd/link-guard.sh
 
-# Код проекта: шлюз, доска, агент, traceproxy, MCP 1С, обвязка Open WebUI
+# Код проекта: шлюз, доска, агент, traceproxy, MCP 1С, обвязка Open WebUI и CLI-утилиты
 !/ai-hub/
 !/onec-mcp/
 !/openwebui-coding/
-!/codex2owui.py
-!/codex2owui_context.py
-!/openwebui_error_explainer.py
-!/openwebui-errors-ru.md
+!/tools/
+/tools/*
+!/tools/README.md
+!/tools/codex2owui.py
+!/tools/codex2owui_context.py
+!/tools/openwebui_error_explainer.py
 
 
-# Локальные настройки и приватные выгрузки
+# Локальные файлы конфигурации
 /onec-mcp/bridge/config.json
 /ai-hub/agent/mcp.json
-/lan-hub/agent/mcp.json
+/archive/lan-hub/agent/mcp.json
 codex_openwebui.json
 
 # Пилот поиска по публичным карточкам и инструкциям
@@ -102,9 +158,8 @@ codex_openwebui.json
 !/knowledge-pilot/requirements.txt
 !/knowledge-pilot/retrieval.py
 !/knowledge-pilot/test_retrieval.py
-!/docs/knowledge-retrieval-pilot.md
 
-# Секреты, настройки окружения и файлы аутентификации
+# Файлы окружения и ключи
 .env
 .env.*
 *.env
@@ -146,7 +201,7 @@ service-account*.json
 *.ovpn
 *.rdp
 
-# Внутренние материалы, выгрузки, отчёты и диагностические файлы
+# Рабочие данные, дампы и журналы
 .private/
 private/
 internal/
@@ -216,8 +271,7 @@ Thumbs.db
 !/ai-hub/models/
 !onec-mcp/.env.example
 !openwebui-coding/.env.example
-!/lan-hub/models/
-!/docs/manager-qa-2026-11-25.md
+!/archive/lan-hub/models/
 
 # Проверенные исходники и тесты помощников
 !/manager-demo/
@@ -234,7 +288,6 @@ Thumbs.db
 !/manager-demo/web/combat-terminology.json
 !/manager-demo/web/test_manager_terminology.py
 !/manager-demo/qa/equipment-slang-50.json
-!/docs/manager-equipment-slang.md
 !/manager-demo/web/shop_dialog.py
 !/manager-demo/web/shop_fit.py
 !/manager-demo/web/shop_knowledge.py
@@ -243,12 +296,9 @@ Thumbs.db
 !/manager-demo/web/price_history.py
 !/manager-demo/web/test_shop_dialog.py
 !/manager-demo/web/test_site_catalog.py
-!/docs/storefront-knowledge-2026-11-25.md
 !/manager-demo/web/widget.py
 !/manager-demo/web/max_handoff.py
 !/manager-demo/web/test_widget_security.py
-!/docs/storefront-security-2026-11-25.md
-!/docs/storefront-widget-cards-2026-11-25.md
 !/manager-demo/README.md
 
 # Проверенные исходники менеджера трёх GPU

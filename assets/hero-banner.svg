@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="330" viewBox="0 0 1200 330" role="img" aria-label="3x3090 AI Lab — Self-Hosted 3x RTX 3090 Local AI Server">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090E1A"/>
+      <stop offset="55%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#111C33"/>
+    </linearGradient>
+    <radialGradient id="glowG" cx="0.18" cy="0.22" r="0.45">
+      <stop offset="0%" stop-color="#22C55E" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#22C55E" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowC" cx="0.86" cy="0.24" r="0.42">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accentLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22C55E"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1E293B" stroke-width="0.8"/>
+    </pattern>
+  </defs>
+  <style>
+    .sans { font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .pulse { animation: pulseAnim 2.2s ease-in-out infinite; transform-origin: 964px 52px; }
+    .ring { animation: ringAnim 2.2s ease-out infinite; transform-origin: 964px 52px; }
+    @keyframes pulseAnim { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+    @keyframes ringAnim { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(2.4); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .pulse, .ring { animation: none; } }
+  </style>
+
+  <rect width="1200" height="330" rx="16" fill="url(#bg)"/>
+  <rect width="1200" height="330" rx="16" fill="url(#grid)" opacity="0.55"/>
+  <rect width="1200" height="330" rx="16" fill="url(#glowG)"/>
+  <rect width="1200" height="330" rx="16" fill="url(#glowC)"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="328.5" rx="15.5" fill="none" stroke="#334155" stroke-width="1.5"/>
+  <rect x="44" y="0" width="240" height="3.5" rx="2" fill="url(#accentLine)"/>
+
+  <!-- Left Emblem -->
+  <g transform="translate(44, 40)">
+    <rect width="74" height="74" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5"/>
+    <rect x="17" y="17" width="40" height="40" rx="8" fill="#0F172A" stroke="#22C55E" stroke-width="2.2"/>
+    <rect x="27" y="27" width="20" height="20" rx="4" fill="#22C55E" opacity="0.2" stroke="#38BDF8" stroke-width="2"/>
+    <path d="M27 10v7M37 10v7M47 10v7M27 57v7M37 57v7M47 57v7M10 27h7M10 37h7M10 47h7M57 27h7M57 37h7M57 47h7" stroke="#22C55E" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Title & Subtitle -->
+  <text x="138" y="72" class="sans" font-size="36" font-weight="700" fill="#F8FAFC" letter-spacing="-0.5">3x3090 AI Lab</text>
+  <text x="138" y="102" class="sans" font-size="16" font-weight="400" fill="#CBD5E1">Self-Hosted Local AI Server · 3× RTX 3090 (72 GiB VRAM) · PCIe P2P + NCCL · 1C:Enterprise MCP · Open WebUI</text>
+
+  <!-- Live Verified Pill -->
+  <rect x="942" y="34" width="214" height="36" rx="18" fill="#1E293B" stroke="#22C55E" stroke-opacity="0.45" stroke-width="1.2"/>
+  <circle cx="964" cy="52" r="5" fill="#22C55E" class="ring"/>
+  <circle cx="964" cy="52" r="4.5" fill="#22C55E" class="pulse"/>
+  <text x="980" y="57" class="mono" font-size="12" font-weight="600" fill="#86EFAC">HARDWARE VERIFIED</text>
+
+  <!-- Hardware Spec Strip -->
+  <rect x="44" y="136" width="1112" height="42" rx="10" fill="#1E293B" fill-opacity="0.72" stroke="#334155" stroke-width="1"/>
+  <text x="64" y="162" class="mono" font-size="13" fill="#94A3B8">HOST</text>
+  <text x="114" y="162" class="mono" font-size="13" font-weight="600" fill="#F8FAFC">EPYC 7543 · 503 GiB RAM · H12SSL-i · Ubuntu 24.04</text>
+  <text x="582" y="162" class="mono" font-size="13" fill="#475569">|</text>
+  <text x="602" y="162" class="mono" font-size="13" fill="#94A3B8">STACK</text>
+  <text x="658" y="162" class="mono" font-size="13" font-weight="600" fill="#38BDF8">llama.cpp · vLLM · NCCL 2.27 · VFIO Q35 · Qdrant · ComfyUI</text>
+
+  <!-- 4 KPI Metric Cards -->
+  <!-- Card 1 -->
+  <g transform="translate(44, 198)">
+    <rect width="264" height="98" rx="12" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+    <rect x="0" y="0" width="264" height="3" rx="1.5" fill="#22C55E"/>
+    <text x="18" y="28" class="mono" font-size="11.5" fill="#94A3B8">3× RTX 3090 · NCCL + P2P</text>
+    <text x="18" y="62" class="mono" font-size="28" font-weight="700" fill="#22C55E">80.72 tok/s</text>
+    <text x="18" y="84" class="sans" font-size="12" fill="#CBD5E1">Flash Next 16K · 70.26 at 128K (+96%)</text>
+  </g>
+  <!-- Card 2 -->
+  <g transform="translate(326, 198)">
+    <rect width="264" height="98" rx="12" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+    <rect x="0" y="0" width="264" height="3" rx="1.5" fill="#38BDF8"/>
+    <text x="18" y="28" class="mono" font-size="11.5" fill="#94A3B8">PCIE P2P ALLREDUCE (NO NVLINK)</text>
+    <text x="18" y="62" class="mono" font-size="28" font-weight="700" fill="#38BDF8">24.71 GB/s</text>
+    <text x="18" y="84" class="sans" font-size="12" fill="#CBD5E1">7.9× vs SHM (3.14 GB/s) · 32G ReBAR</text>
+  </g>
+  <!-- Card 3 -->
+  <g transform="translate(608, 198)">
+    <rect width="264" height="98" rx="12" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+    <rect x="0" y="0" width="264" height="3" rx="1.5" fill="#F59E0B"/>
+    <text x="18" y="28" class="mono" font-size="11.5" fill="#94A3B8">1× RTX 3090 · 27B MTP n=3</text>
+    <text x="18" y="62" class="mono" font-size="28" font-weight="700" fill="#F59E0B">83.9 tok/s</text>
+    <text x="18" y="84" class="sans" font-size="12" fill="#CBD5E1">+119% Tool Call · 53.0 at 101K cold</text>
+  </g>
+  <!-- Card 4 -->
+  <g transform="translate(890, 198)">
+    <rect width="266" height="98" rx="12" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+    <rect x="0" y="0" width="266" height="3" rx="1.5" fill="#A855F7"/>
+    <text x="18" y="28" class="mono" font-size="11.5" fill="#94A3B8">HYBRID RAG + 1C MCP</text>
+    <text x="18" y="62" class="mono" font-size="28" font-weight="700" fill="#C084FC">22/22 Top-3</text>
+    <text x="18" y="84" class="sans" font-size="12" fill="#CBD5E1">11.6 ms p95 · 12 1C Tools · 53+ Tests</text>
+  </g>
+</svg>

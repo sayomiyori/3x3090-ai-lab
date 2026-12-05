@@ -113,7 +113,7 @@ def policy_answer(phrase):
     if re.fullmatch(r"(?:статьи|блог)(?: на сайте)?[?!.]*", phrase) or (
         navigation and re.search(r"\b(?:блог|статьи)\b", phrase)
     ):
-        return "Собрали советы по выбору и уходу за экипировкой.", [{"label": "Статьи 3x3090 AI Lab", "href": "/blog/"}]
+        return "Собрали советы по выбору и уходу за экипировкой.", [{"label": "Статьи DemoGear", "href": "/blog/"}]
     if re.fullmatch(r"поиск(?: на сайте)?[?!.]*", phrase) or (
         navigation and re.search(r"\bпоиск(?: на сайте| по (?:всему )?сайту)?\b", phrase)
     ):

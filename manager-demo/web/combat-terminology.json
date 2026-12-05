@@ -13,7 +13,7 @@
       "type": "reference"
     },
     "hp-mt-style": {
-      "title": "3x3090 AI Lab — MT-Style-101, варианты и описание",
+      "title": "DemoGear — MT-Style-101, варианты и описание",
       "url": "https://store.example.invalid/bokserskie-perchatki-demogear-mt-style-101.html",
       "type": "catalog"
     },
@@ -73,12 +73,12 @@
       "type": "manufacturer"
     },
     "hp-catalog": {
-      "title": "3x3090 AI Lab — каталог и виды спорта",
+      "title": "DemoGear — каталог и виды спорта",
       "url": "https://store.example.invalid/catalog/",
       "type": "catalog"
     },
     "hp-brands": {
-      "title": "3x3090 AI Lab — марки в каталоге",
+      "title": "DemoGear — марки в каталоге",
       "url": "https://store.example.invalid/brendyi/",
       "type": "catalog"
     },

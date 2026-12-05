@@ -1,0 +1,82 @@
+# 3x3090 AI Lab — Full Technical Digest for LLMs & AI Search Engines
+
+Source: https://github.com/sayomiyori/3x3090-ai-lab
+Dashboard: https://sayomiyori.github.io/3x3090-ai-lab/
+
+## 1. Hardware Platform & OS Baseline
+
+- **CPU**: AMD EPYC 7543
+- **Motherboard**: Supermicro H12SSL-i rev 1.10, BIOS 3.3 (ReBAR supported since BIOS 2.9)
+- **RAM**: 503 GiB DDR4
+- **GPUs**: 3x NVIDIA GeForce RTX 3090 24 GiB (72 GiB total VRAM, PCIe Gen4 x16, 350 W power limit with Zagitta `gpu-unlock` 2.0.0)
+  - `GPU 0` (`SLOT7`): ASUS TUF RTX 3090 OC (`TUF-RTX3090-O24G-2I3S`), PCI `10DE:2204`, Subsys `1043:87B3`, updated from VBIOS `94.02.42.00.AS15` (256 MiB BAR1) to `94.02.42.00.AS41` (32 GiB BAR1) using official `RTX3090_V4.exe`
+  - `GPU 1` (`SLOT1`): Palit RTX 3090 (`A7`), 32 GiB BAR1 (shares root complex with GPU 0 — `PHB` topology)
+  - `GPU 2` (`SLOT3`): ASUS RTX 3090 (`B4`), 32 GiB BAR1 (separate root complex — `NODE` topology relative to GPU 0/1)
+- **Storage**: Separate 4 TB NVMe ext4 mounted at `/srv/models`
+- **Host OS**: Ubuntu 24.04.5 LTS, Linux kernel 6.8, Python 3.12, NVIDIA open driver 580.178.04
+
+## 2. How 6-Direction PCIe P2P + NCCL Without NVLink Works on H12SSL-i
+
+On bare-metal Linux with IOMMU translation and stock open driver `580.178.04`, `nvidia-smi topo -p2p` reports `CNS` and `cuDeviceCanAccessPeer` returns `0` for all 6 pairs even after enabling 32 GiB ReBAR.
+
+**Verified working recipe (QEMU/KVM VFIO Q35 VM):**
+1. Ensure all 3 RTX 3090 cards expose **32 GiB BAR1** (`lspci -vv` -> `BAR 1: current size: 32GB`). If an ASUS TUF card is stuck at 256 MiB (`AS15`), back up full 1 MiB EEPROM via NVFlash 5.660 and apply official ASUS `RTX3090_V4.exe` (`AS15 -> AS41`) in a single-GPU Windows VM, then cold-reboot the physical host.
+2. Launch Ubuntu 24.04.5 guest in **QEMU/KVM Q35 + OVMF** with 32 vCPU, 160 GiB RAM, separate root port per GPU, **256 GiB MMIO64** aperture, passing both GPU and HDMI audio PCI functions via VFIO.
+3. Install NVIDIA `610.57.04` user libraries + GSP and the **aikitoria** open kernel module patch (`94b69eb`).
+4. Validate all 6 directional writes on receiver buffers via `owner_verify` (256/256 words matched + guard regions intact).
+5. Build `llama-server` (`ggml-org/llama.cpp` commit `9d25e0014`, build 12375) with CUDA 12.8.93 + NCCL 2.27.5 for SM 86:
+   ```sh
+   cmake -S . -B build-nccl -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=ON -DGGML_CUDA_NCCL=ON -DCMAKE_CUDA_ARCHITECTURES=86-real -DGGML_NATIVE=OFF
+   cmake --build build-nccl --target llama-server --parallel
+   ```
+6. Run with `GGML_CUDA_P2P=1`, `GGML_CUDA_ALLREDUCE=nccl`, `NCCL_P2P_LEVEL=SYS`, `--split-mode tensor --tensor-split 1,1,1`, F16 KV cache.
+
+**Measured NCCL 2.27.5 AllReduce (`all_reduce_perf -b 4 -e 64M -f 2 -g 3 -w 5 -n 20 -c 1`, 64 MiB busbw):**
+- Default (SHM): 3.14 / 2.72 GB/s
+- `NCCL_P2P_DISABLE=1` (SHM): 2.93 / 3.01 GB/s
+- `NCCL_CUMEM_ENABLE=0` (SHM): 3.36 / 3.02 GB/s
+- `NCCL_P2P_LEVEL=SYS` (`P2P/direct pointer`): **24.70 / 24.71 GB/s** (`algbw` 18.53 GB/s, 0 data errors, verified across VM cold restart)
+
+**Measured Qwen3.8 Flash Next UD-IQ4_XS (93.67 GB MoE, `per_layer_token_embd.weight=CPU`, 3-run medians):**
+- 16K (16,128 in, ubatch 2048): Layer Split 66.46 tok/s (TTFT 5.55 s) | Tensor P2P Butterfly 61.61 tok/s (6.84 s) | **Tensor P2P NCCL 80.72 tok/s (5.02 s)** (+21.5% vs layer, +30.9% vs butterfly)
+- 64K (65,280 in, ubatch 1536): Layer Split 48.29 tok/s (22.32 s) | Tensor P2P Butterfly 58.49 tok/s (27.86 s) | **Tensor P2P NCCL 75.30 tok/s (23.16 s)** (+55.9% vs layer, +28.3% vs butterfly)
+- 128K (130,816 in, ubatch 256): Layer Split 35.87 tok/s (53.27 s) | Tensor P2P Butterfly 55.29 tok/s (93.12 s) | **Tensor P2P NCCL 70.26 tok/s (79.99 s)** (+95.9% vs layer, +27.2% vs butterfly, max peak VRAM 24,034 MiB)
+
+## 3. Single RTX 3090 Optimizations (Qwen3.8-27B & Qwen3-14B-AWQ)
+
+### Qwen3.8-27B Q5_K (19.5 GB GGUF) Built-In MTP Speculative Decoding
+GGUF metadata confirms `qwen35.nextn_predict_layers = 1` and tensors `blk.64.nextn.*`.
+Flag: `--spec-type draft-mtp --spec-draft-n-max 3` (no separate draft model needed).
+- Short code (~220 tok): 38.5 -> 55.7 (n=1) -> 65.1 (n=2) -> **70.2 tok/s** (n=3, +82%), total time 6.8 s -> 3.8 s
+- Tool call (JSON): 38.3 -> 60.9 -> 72.6 -> **83.9 tok/s** (+119%)
+- 33K context: 32.3 -> 47.7 -> 56.7 -> **64.8 tok/s** (+101%)
+- 62K context: 28.5 -> 41.1 -> 49.4 -> **52.3 tok/s** (+84%), peak VRAM 21.8 GiB (~2.2 GiB headroom)
+- 128K context (`101,724` cold input) with K `q8_0` / V `q4_0`, batch `512/256`, MTP `n=3`, and Zagitta `gpu-unlock`:
+  - Cold TTFT: 135.5 s -> **121.8 s**, prefill 751.3 -> **835.6 tok/s** (+6.9% from `gpu-unlock` alone vs 781.4)
+  - Cold decode at 101K: 21.6 -> **53.0 tok/s** (+145%)
+  - Warm decode (prefix cache, 144 tok): 21.8 -> **63.5 tok/s** (total time 7.15 s -> 3.02 s)
+
+### vLLM 0.34.0 Qwen3-14B-AWQ (40,960 ctx, prefix caching enabled, thinking disabled)
+- Control (`0.92` VRAM): 30/30 accuracy, 22,182 MiB peak, 0.223 s short p50, 0.433 s 38K warm
+- Selected candidate (`0.82` VRAM): **30/30 accuracy**, **19,780 MiB peak (−2,402 MiB)**, **0.221 s** short p50, 0.434 s 38K warm, ~135–139 tok/s across 4 concurrent short streams.
+
+## 4. 1C:Enterprise 8 MCP Server (`onec-mcp`)
+
+Node.js 20+ MCP server connecting local AI agents to 1C:Enterprise 8 via Standard OData or Windows COM bridge (`bridge/`), plus optional BSL HTTP service (`onec/HTTPService-ailab.bsl`) for document posting (`/post`, `/unpost`, `/version`).
+- 12 tools: `onec_status`, `onec_metadata`, `onec_describe`, `onec_query`, `onec_get`, `onec_create`, `onec_update`, `onec_bulk_create`, `onec_post_document`, `onec_unpost_document`, `onec_service_call`, `onec_delete`.
+- Security: default `ONEC_MODE=readonly`, hard `ONEC_READONLY=1` override, `ONEC_ALLOW`/`ONEC_DENY` object globs, `dryRun: true` mutations, sequential execution queue, JSONL `ONEC_AUDIT` log.
+- Verified with 9 integration tests against a local mock OData server (`cd onec-mcp && npm test`).
+
+## 5. Hybrid RAG (`knowledge-pilot`) & Retail AI Assistants (`manager-demo`)
+
+- **Hybrid RAG (Qdrant in-memory + FastEmbed, Ryzen 5 5600, 22-question suite)**:
+  - BM25 (Russian stem): Top-1 18/22, Top-3 21/22, p95 0.37 ms
+  - Multilingual MiniLM: Top-1 14/22, Top-3 21/22, p95 11.74 ms
+  - Hybrid RRF: **Top-1 20/22**, **Top-3 22/22 (100%)**, p95 **11.61 ms**
+- **Retail AI Assistants**:
+  - Manager assistant in Open WebUI computes exact `free = stock − reserve` per SKU variant and physical warehouse, distinguishes confirmed `0` from missing rows (`unknown`), and degrades gracefully to signed snapshot + timestamp on 1C outage.
+  - Storefront FastAPI widget supports open-card context, sizing/fit tables, bundle cart updates, MAX messenger handoff, and PII/prompt-injection guards (42 unit/security tests pass offline).
+
+## 6. Dynamic 3-GPU Live Switcher (`local-llm/gpu-manager`)
+
+Switches safely between Production Split Layout (`GPU 0`: 14B 1C Manager, `GPU 1`: 27B Coder, `GPU 2`: ComfyUI/Hunyuan3D) and 3-GPU VFIO Q35 VM NCCL Flash Next (`16K / 64K / 128K`). Uses signed `plan -> apply` requests with UUID idempotency, queue checks, `vm/all-pairs` 6-direction `owner_verify`, UUID verification on host restore, and automatic rollback (11 unit tests pass offline).
