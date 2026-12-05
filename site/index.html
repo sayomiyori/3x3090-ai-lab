@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="ru" data-atmosphere="cyan">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>3x3090 AI Lab — Self-Hosted 3× RTX 3090 AI Cluster, PCIe P2P + NCCL, MCP &amp; Benchmarks</title>
+  <meta name="description" content="Hardware-verified 3x RTX 3090 (72 GiB VRAM) self-hosted AI server on Ubuntu 24.04 &amp; Supermicro H12SSL-i: 6-direction PCIe P2P without NVLink (24.71 GB/s NCCL), llama.cpp Tensor Parallelism (80.72 tok/s), Qwen3.8-27B built-in MTP (83.9 tok/s), ERP/1C MCP server, Open WebUI, Qdrant Hybrid RAG, and full beginner-to-senior technical glossary." />
+  <meta name="keywords" content="3x RTX 3090, local LLM, PCIe P2P without NVLink, NCCL AllReduce, llama.cpp tensor parallelism, ReBAR 32GB BAR1, ASUS TUF RTX 3090 VBIOS AS41, VFIO Q35 passthrough, Supermicro H12SSL-i, AMD EPYC 7543, Qwen3.8 Flash Next, MTP speculative decoding, Zagitta gpu-unlock, vLLM AWQ, Open WebUI, MCP server, Qdrant Hybrid RAG" />
+  <link rel="canonical" href="https://sayomiyori.github.io/3x3090-ai-lab/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="3x3090 AI Lab — 3× RTX 3090 Local AI Cluster &amp; Interactive Telemetry" />
+  <meta property="og:description" content="80.72 tok/s on 3× RTX 3090 via VFIO PCIe P2P + NCCL (24.71 GB/s, 7.9× SHM), 83.9 tok/s on 1× 3090 27B MTP, ERP/1C MCP, Hybrid Qdrant RAG &amp; plain-language AI glossary." />
+  <meta property="og:url" content="https://sayomiyori.github.io/3x3090-ai-lab/" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "3x3090 AI Lab",
+        "url": "https://sayomiyori.github.io/3x3090-ai-lab/",
+        "codeRepository": "https://github.com/sayomiyori/3x3090-ai-lab",
+        "programmingLanguage": ["Python", "JavaScript", "Shell", "1C Enterprise BSL"],
+        "operatingSystem": "Ubuntu 24.04 LTS, Linux, Windows",
+        "description": "Self-hosted 3x RTX 3090 (72 GiB VRAM) local AI cluster toolkit with PCIe P2P + NCCL VFIO switcher, llama.cpp Tensor Parallelism & MTP benchmarks, ERP/1C MCP server, Open WebUI workspace, Qdrant Hybrid RAG, and plain-language engineering glossary.",
+        "author": { "@type": "Person", "name": "sayomiyori", "url": "https://github.com/sayomiyori" }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="ambient-grid" aria-hidden="true"></div>
+  <div class="scan-line" aria-hidden="true"></div>
+
+  <div class="monolith-wrap">
+    <div class="wireframe-stage">
+      <div class="conduit-rail" aria-hidden="true"></div>
+
+      <!-- TOP METALLIC CHROME BAR (Uptown Gothic 2004 Homage) -->
+      <header class="chrome-topbar">
+        <div class="topbar-row">
+          <div class="act-tag">
+            <span class="live-led" aria-hidden="true"></span>
+            <span data-i18n="actTag">ACT: I // АРХИВ ТЕЛЕМЕТРИИ 3× RTX 3090</span>
+          </div>
+
+          <h1 class="engraved-title">3x3090 AI Lab</h1>
+
+          <div class="utility-cluster">
+            <span class="util-label" data-i18n="utilAtmo">палитра</span>
+            <button class="preset-btn active" data-atmo="cyan" type="button" title="Electric Cyan (2004 Original)">-01-</button>
+            <button class="preset-btn" data-atmo="orchid" type="button" title="Orchid Dusk">-02-</button>
+            <button class="preset-btn" data-atmo="absinthe" type="button" title="Absinthe Matrix">-03-</button>
+
+            <span style="color:var(--steel-mid)">|</span>
+            <button class="lang-pill active" data-lang="ru" type="button">RU</button>
+            <button class="lang-pill" data-lang="en" type="button">EN</button>
+            <button class="lang-pill" data-lang="zh" type="button">中文</button>
+            <button class="lang-pill" data-lang="es" type="button">ES</button>
+
+            <button id="menu-toggle" class="menu-trigger" type="button" aria-expanded="false" aria-controls="command-drawer">
+              <span data-i18n="menuBtn">МЕНЮ</span>
+              <span aria-hidden="true">▾</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- SUB-HEADER 6-TAB WIREFRAME BAR FLANKING CYAN WINGED GPU CREST -->
+        <nav class="subnav-bar" aria-label="Primary sections">
+          <div class="subnav-group">
+            <a class="subnav-link" href="#hero" data-i18n="navMain">ГЛАВНАЯ</a>
+            <a class="subnav-link" href="#win-flash" data-i18n="navBench">ЗАМЕРЫ</a>
+            <a class="subnav-link" href="#win-topo" data-i18n="navTopo">3-GPU</a>
+          </div>
+
+          <a class="center-crest" href="#hero" title="3x3090 AI Lab Core Crest" aria-label="Scroll to top">
+            <svg width="34" height="28" viewBox="0 0 36 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6l-5-4-9 2 4 6-6 3 7 4 3 5"/>
+              <path d="M18 6l5-4 9 2-4 6 6 3-7 4-3 5"/>
+              <rect x="13" y="8" width="10" height="10" rx="1.5" fill="rgba(0,229,255,0.16)"/>
+              <circle cx="18" cy="13" r="2"/>
+              <path d="M15 22h6M18 18v7"/>
+            </svg>
+          </a>
+
+          <div class="subnav-group">
+            <a class="subnav-link" href="#win-glossary" data-i18n="navGlossary">СЛОВАРЬ</a>
+            <a class="subnav-link" href="#win-modules" data-i18n="navModules">МОДУЛИ</a>
+            <a class="subnav-link" href="#win-faq" data-i18n="navFaq">FAQ</a>
+          </div>
+        </nav>
+
+        <!-- SMOOTH ANIMATED COMMAND DRAWER MENU -->
+        <div id="command-drawer" class="command-drawer" role="region" aria-label="Quick navigation drawer">
+          <div class="command-drawer-inner">
+            <div class="drawer-grid">
+              <button class="drawer-item" data-jump="win-flash" type="button">
+                <span class="d-code">WINDOW // 01–03</span>
+                <span class="d-lbl" data-i18n="drw1">Замеры 3× 3090 NCCL и 27B MTP</span>
+              </button>
+              <button class="drawer-item" data-jump="win-topo" type="button">
+                <span class="d-code">WINDOW // 04</span>
+                <span class="d-lbl" data-i18n="drw2">Переключатель 3-GPU VFIO</span>
+              </button>
+              <button class="drawer-item" data-jump="win-glossary" type="button">
+                <span class="d-code">WINDOW // 05</span>
+                <span class="d-lbl" data-i18n="drw3">Декодер терминов с нуля</span>
+              </button>
+              <button class="drawer-item" data-jump="win-faq" type="button">
+                <span class="d-code">WINDOW // 08</span>
+                <span class="d-lbl" data-i18n="drw4">Примеры API и технические вопросы</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MINIMIZED WINDOWS DOCK -->
+        <div id="window-dock" class="window-dock">
+          <div class="window-dock-inner">
+            <div id="dock-strip" class="dock-strip"></div>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN MONOLITH STAGE -->
+      <main id="stage-content" class="stage-content">
+
+        <!-- HERO EDITORIAL & TELEMETRY MATRIX -->
+        <section id="hero" class="hero-stage reveal in-view">
+          <div class="hero-meta-line">
+            <span data-i18n="heroMetaLeft">SYS.HOST // EPYC 7543 · 503 ГиБ ОЗУ · SUPERMICRO H12SSL-I · UBUNTU 24.04</span>
+            <span data-i18n="heroMetaRight">СТАТУС // 62/62 ТЕСТОВ OK · 6/6 P2P ПРОВЕРЕНО</span>
+          </div>
+
+          <h2 class="hero-headline" data-i18n="heroHeadline">Локальный ИИ-кластер на 3× RTX 3090 и инженерная хроника</h2>
+          <p class="hero-lead" data-i18n="heroLead">Проверенный на реальном железе маршрут сборки локального AI-сервера для кода, API-агентов, интеграции с ERP/1С по MCP и гибридного поиска Qdrant RAG на трёх картах по 24 ГиБ: прямой обмен PCIe P2P без NVLink (24,71 ГБ/с NCCL), 80,72 ток/с в тензорном режиме и 83,9 ток/с за счёт встроенного MTP.</p>
+
+          <div class="cta-row">
+            <a class="cyber-btn primary" href="https://github.com/sayomiyori/3x3090-ai-lab" target="_blank" rel="noopener" data-i18n="ctaRepo">[ РЕПОЗИТОРИЙ ]</a>
+            <a class="cyber-btn orchid" href="#win-glossary" data-i18n="ctaGlossary">[ НОВИЧОК? ОТКРЫТЬ ГИД ]</a>
+            <a class="cyber-btn" href="https://github.com/sayomiyori/3x3090-ai-lab/blob/main/docs/README.md" target="_blank" rel="noopener" data-i18n="ctaDocs">[ ДОКУМЕНТАЦИЯ ]</a>
+            <a class="cyber-btn" href="llms.txt">[ LLMS.TXT ]</a>
+            <button id="restore-all-btn" class="cyber-btn" type="button" data-i18n="ctaRestoreAll">[ ВЕРНУТЬ ОКНА ]</button>
+          </div>
+
+          <div class="kpi-matrix">
+            <div class="kpi-cell" data-kpi-jump="win-flash">
+              <div class="kpi-tag">3× RTX 3090 · NCCL + P2P</div>
+              <div class="kpi-number" data-count="80.72" data-decimals="2" data-suffix=" tok/s">80.72 tok/s</div>
+              <div class="kpi-sub">Flash Next 16K · 70.26 at 128K (+96%)</div>
+            </div>
+            <div class="kpi-cell orchid-top" data-kpi-jump="win-p2p">
+              <div class="kpi-tag">PCIE P2P ALLREDUCE</div>
+              <div class="kpi-number" data-count="24.71" data-decimals="2" data-suffix=" GB/s">24.71 GB/s</div>
+              <div class="kpi-sub">7.9× vs SHM · No NVLink · 32G ReBAR</div>
+            </div>
+            <div class="kpi-cell gold-top" data-kpi-jump="win-mtp">
+              <div class="kpi-tag">1× 3090 · 27B MTP N=3</div>
+              <div class="kpi-number" data-count="83.9" data-decimals="1" data-suffix=" tok/s">83.9 tok/s</div>
+              <div class="kpi-sub">+119% JSON Tool Call · Zero draft model</div>
+            </div>
+            <div class="kpi-cell" data-kpi-jump="win-p2p">
+              <div class="kpi-tag">HYBRID RAG + ERP MCP</div>
+              <div class="kpi-number">22 / 22</div>
+              <div class="kpi-sub">100% Top-3 · 11.6 ms p95 · 12 MCP Tools</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- WINDOW 01: 3x RTX 3090 FLASH NEXT -->
+        <section id="win-flash" class="cad-window reveal">
+          <div class="win-titlebar">
+            <div class="win-title-left">
+              <span class="win-index">WIN.01</span>
+              <h3 class="win-heading" data-i18n="win01">01 // 3× RTX 3090 — QWEN3.8 FLASH NEXT (93,67 ГБ MOE)</h3>
+            </div>
+            <div class="win-controls">
+              <button class="win-ctrl-btn" data-win-shade type="button" title="Collapse / Expand window" aria-expanded="true">—</button>
+              <button class="win-ctrl-btn" data-win-modal type="button" title="Open CLI &amp; Details Modal">⤢</button>
+              <button class="win-ctrl-btn min-dock" data-win-min type="button" title="Minimize window to top dock">_</button>
+            </div>
+          </div>
+          <div class="win-body-shell">
+            <div class="win-body-inner">
+              <div class="win-body">
+                <div class="toolbar-row">
+                  <p class="win-desc" data-i18n="win01Desc">llama.cpp b12375 · UD-IQ4_XS · VFIO Q35 VM · 32 ГиБ ReBAR · Нажмите на строку для CLI-команды</p>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px">
+                    <div class="cyber-tabs" role="tablist">
+                      <button class="cyber-tab active" data-metric="decode" type="button">DECODE TOK/S</button>
+                      <button class="cyber-tab" data-metric="ttft" type="button">TTFT (S)</button>
+                      <button class="cyber-tab" data-metric="vram" type="button">VRAM (MIB)</button>
+                    </div>
+                    <div class="cyber-tabs" role="tablist">
+                      <button class="cyber-tab active" data-ctx="ALL" type="button">ALL</button>
+                      <button class="cyber-tab" data-ctx="16K" type="button">16K</button>
+                      <button class="cyber-tab" data-ctx="64K" type="button">64K</button>
+                      <button class="cyber-tab" data-ctx="128K" type="button">128K</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="chart-split">
+                  <div id="flash-bars" class="bench-groups"></div>
+                  <aside id="flash-readout" class="readout-box" aria-live="polite">
+                    <div id="insp-title" class="readout-head">128K // Tensor + P2P + NCCL</div>
+                    <div class="readout-row"><span>Decode Median</span><strong id="insp-decode">70.26 tok/s</strong></div>
+                    <div class="readout-row"><span>Cold TTFT</span><strong id="insp-ttft">79.99 s</strong></div>
+                    <div class="readout-row"><span>Peak GPU VRAM</span><strong id="insp-vram">24,034 / 24,576 MiB</strong></div>
+                    <div class="readout-row"><span>KV Precision</span><strong id="insp-kv">f16 / f16</strong></div>
+                    <div class="readout-row"><span>Microbatch</span><strong id="insp-ubatch">256</strong></div>
+                  </aside>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- WINDOW 02: 27B MTP -->
+        <section id="win-mtp" class="cad-window reveal">
+          <div class="win-titlebar">
+            <div class="win-title-left">
+              <span class="win-index">WIN.02</span>
+              <h3 class="win-heading" data-i18n="win02">02 // 1× RTX 3090 — QWEN3.8-27B ВСТРОЕННЫЙ MTP И 128K UNLOCK</h3>
+            </div>
+            <div class="win-controls">
+              <button class="win-ctrl-btn" data-win-shade type="button" title="Collapse / Expand" aria-expanded="true">—</button>
+              <button class="win-ctrl-btn" data-win-modal type="button" title="Open CLI Modal">⤢</button>
+              <button class="win-ctrl-btn min-dock" data-win-min type="button" title="Minimize to dock">_</button>
+            </div>
+          </div>
+          <div class="win-body-shell">
+            <div class="win-body-inner">
+              <div class="win-body">
+                <div class="toolbar-row">
+                  <p id="mtp-label" class="win-desc">MTP n=3 (Selected · 21.8 GiB VRAM · ~2.2 GiB headroom)</p>
+                  <div class="cyber-tabs" role="tablist">
+                    <button class="cyber-tab" data-mtp="n1" type="button">MTP N=1</button>
+                    <button class="cyber-tab" data-mtp="n2" type="button">MTP N=2</button>
+                    <button class="cyber-tab active" data-mtp="n3" type="button">MTP N=3</button>
+                    <button class="cyber-tab" data-mtp="128k" type="button">128K + UNLOCK</button>
+                  </div>
+                </div>
+                <div id="mtp-bars" class="dual-cols"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- WINDOW 03: PCIE P2P & HYBRID RAG -->
+        <section id="win-p2p" class="cad-window reveal">
+          <div class="win-titlebar">
+            <div class="win-title-left">
+              <span class="win-index">WIN.03</span>
+              <h3 class="win-heading" data-i18n="win03">03 // PCIE P2P ALLREDUCE (БЕЗ NVLINK) И ГИБРИДНЫЙ RAG QDRANT</h3>
+            </div>
+            <div class="win-controls">
+              <button class="win-ctrl-btn" data-win-shade type="button" aria-expanded="true">—</button>
+              <button class="win-ctrl-btn" data-win-modal type="button">⤢</button>
+              <button class="win-ctrl-btn min-dock" data-win-min type="button">_</button>
+            </div>
+          </div>
+          <div class="win-body-shell">
+            <div class="win-body-inner">
+              <div class="win-body">
+                <div class="dual-cols">
+                  <div class="bench-box">
+                    <div class="bench-box-head">
+                      <span>NCCL 2.27.5 AllReduce (64 MiB · 3× 3090)</span>
+                      <span class="gain-tag">7.9× SPEEDUP</span>
+                    </div>
+                    <p class="win-desc" style="margin-bottom:12px">Supermicro H12SSL-i · VFIO Q35 · AS41 VBIOS · 32 GiB BAR1 · 0 bit errors</p>
+                    <div style="margin-bottom:11px">
+                      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;font-family:var(--font-mono)"><span>NCCL_P2P_DISABLE=1 (SHM)</span><strong>3.01 GB/s</strong></div>
+                      <div class="b-track"><div class="b-fill" style="width:12.2%;background:#4c5b73"></div></div>
+                    </div>
+                    <div style="margin-bottom:11px">
+                      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;font-family:var(--font-mono)"><span>Default 3-GPU (SHM)</span><strong>3.14 GB/s</strong></div>
+                      <div class="b-track"><div class="b-fill" style="width:12.7%;background:#4c5b73"></div></div>
+                    </div>
+                    <div style="margin-bottom:11px">
+                      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;font-family:var(--font-mono)"><span>NCCL_CUMEM_ENABLE=0 (SHM)</span><strong>3.36 GB/s</strong></div>
+                      <div class="b-track"><div class="b-fill" style="width:13.6%;background:#64748b"></div></div>
+                    </div>
+                    <div>
+                      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;font-family:var(--font-mono);color:var(--cyan-bright)"><span>NCCL_P2P_LEVEL=SYS (Direct P2P)</span><strong>24.71 GB/s</strong></div>
+                      <div class="b-track"><div class="b-fill" style="width:100%;background:#00e5ff"></div></div>
+                    </div>
+                  </div>
+
+                  <div class="bench-box">
+                    <div class="bench-box-head">
+                      <span>Qdrant Hybrid RAG (BM25 + MiniLM RRF)</span>
+                      <div class="cyber-tabs">
+                        <button class="cyber-tab active" data-rag="internal" type="button">22-Q</button>
+                        <button class="cyber-tab" data-rag="open" type="button">21-OPEN</button>
+                      </div>
+                    </div>
+                    <p class="win-desc" style="margin-bottom:12px">Technical docs &amp; product spec retrieval on CPU Ryzen 5 5600</p>
+                    <div id="rag-bars"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- WINDOW 04: 3-GPU TOPOLOGY SWITCHER -->
+        <section id="win-topo" class="cad-window reveal">
+          <div class="win-titlebar">
+            <div class="win-title-left">
+              <span class="win-index">WIN.04</span>
+              <h3 class="win-heading" data-i18n="win04">04 // ЖИВОЙ ПЕРЕКЛЮЧАТЕЛЬ РЕЖИМОВ ТРЁХ ВИДЕОКАРТ</h3>
+            </div>
+            <div class="win-controls">
+              <button class="win-ctrl-btn" data-win-shade type="button" aria-expanded="true">—</button>
+              <button class="win-ctrl-btn" data-win-modal type="button">⤢</button>
+              <button class="win-ctrl-btn min-dock" data-win-min type="button">_</button>
+            </div>
+          </div>
+          <div class="win-body-shell">
+            <div class="win-body-inner">
+              <div class="win-body">
+                <div class="toolbar-row">
+                  <p class="win-desc">Switch live between 3 independent production services and unified 3-GPU VFIO NCCL inference</p>
+                  <div class="cyber-tabs">
+                    <button class="cyber-tab active" data-gpumode="prod" type="button" data-i18n="modeProd">РЕЖИМ A // 3 НЕЗАВИСИМЫХ СЕРВИСА</button>
+                    <button class="cyber-tab" data-gpumode="nccl" type="button" data-i18n="modeNccl">РЕЖИМ B // 3-GPU VFIO NCCL</button>
+                  </div>
+                </div>
+                <div id="topo-grid" class="topo-grid"></div>
+                <div id="bus-strip" class="bus-strip"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- WINDOW 05: BEGINNER-TO-SENIOR GLOSSARY & CONCEPT DECODER -->
+        <section id="win-glossary" class="cad-window reveal">
+          <div class="win-titlebar">
+            <div class="win-title-left">
+              <span class="win-index">WIN.05</span>
+              <h3 class="win-heading" data-i18n="win05">05 // ДЕКОДЕР ТЕРМИНОВ — ПРОСТЫМИ СЛОВАМИ БЕЗ ПОТЕРИ ГЛУБИНЫ</h3>
+            </div>
+            <div class="win-controls">
+              <button class="win-ctrl-btn" data-win-shade type="button" aria-expanded="true">—</button>
+              <button class="win-ctrl-btn" data-win-modal type="button">⤢</button>
+              <button class="win-ctrl-btn min-dock" data-win-min type="button">_</button>
+            </div>
+          </div>
+          <div class="win-body-shell">
+            <div class="win-body-inner">
+              <div class="win-body">
+                <div class="toolbar-row">
+                  <p class="win-desc" data-i18n="win05Desc">Что означает каждое сокращение, зачем оно нужно и почему выбрано именно это инженерное решение — нажмите на любую карточку.</p>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+                    <input id="glossary-search" type="search" placeholder="Поиск термина..." aria-label="Filter glossary terms" style="background:#040711;border:1px solid var(--steel-mid);color:var(--silver);font-family:var(--font-mono);font-size:12px;padding:6px 10px;min-width:220px" />
+                    <div class="cyber-tabs">
+                      <button class="cyber-tab active" data-gcat="all" type="button">ALL (12)</button>
+                      <button class="cyber-tab" data-gcat="llm" type="button">LLM &amp; SPEED</button>
+                      <button class="cyber-tab" data-gcat="hw" type="button">GPU &amp; P2P</button>
+                      <button class="cyber-tab" data-gcat="rag" type="button">RAG &amp; MCP</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="glossary-grid" class="modules-grid"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- WINDOW 06: MODULES (VISION STYLE NUMBERED GRID) -->
+        <section id="win-modules" class="cad-window reveal">
+          <div class="win-titlebar">
+            <div class="win-title-left">
+              <span class="win-index">WIN.06</span>
+              <h3 class="win-heading" data-i18n="win06">06 // МОДУЛИ — НАВИГАЦИЯ ПО КОДУ РЕПОЗИТОРИЯ</h3>
+            </div>
+            <div class="win-controls">
+              <button class="win-ctrl-btn" data-win-shade type="button" aria-expanded="true">—</button>
+              <button class="win-ctrl-btn" data-win-modal type="button">⤢</button>
+              <button class="win-ctrl-btn min-dock" data-win-min type="button">_</button>
+            </div>
+          </div>
+          <div class="win-body-shell">
+            <div class="win-body-inner">
+              <div class="win-body">
+                <div id="vision-nums" class="num-selector-bar" aria-label="Module selector"></div>
+                <div id="modules-grid" class="modules-grid"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- WINDOW 07: 6-STAGE CHRONICLE -->
+        <section id="win-journey" class="cad-window reveal">
+          <div class="win-titlebar">
+            <div class="win-title-left">
+              <span class="win-index">WIN.07</span>
+              <h3 class="win-heading" data-i18n="win07">07 // ХРОНИКА — 6 ЭТАПОВ СБОРКИ И ОПТИМИЗАЦИИ СЕРВЕРА</h3>
+            </div>
+            <div class="win-controls">
+              <button class="win-ctrl-btn" data-win-shade type="button" aria-expanded="true">—</button>
+              <button class="win-ctrl-btn" data-win-modal type="button">⤢</button>
+              <button class="win-ctrl-btn min-dock" data-win-min type="button">_</button>
+            </div>
+          </div>
+          <div class="win-body-shell">
+            <div class="win-body-inner">
+              <div class="win-body">
+                <div class="journey-grid">
+                  <div class="j-item"><div class="j-num">01</div><div><h4>Ubuntu 24.04 &amp; Dedicated NVMe Storage</h4><p>4 TB ext4 mounted at <code>/srv/models</code>, SSH key hardening, UFW rules, live CPU/GPU/NVMe <code>tmux</code> sensors and <code>gpu-status</code>.</p></div></div>
+                  <div class="j-item"><div class="j-num">02</div><div><h4>Live Warehouse / API &amp; Storefront Assistants</h4><p>Exact available stock (<code>stock − reserve</code>) per SKU &amp; warehouse, signed fallback snapshots with timestamp, cart math &amp; operator handoff.</p></div></div>
+                  <div class="j-item"><div class="j-num">03</div><div><h4>ERP / 1C MCP Server &amp; Hybrid Qdrant RAG</h4><p>12-tool Node.js MCP bridge (OData + COM + RBAC) and Qdrant BM25/MiniLM RRF hybrid retrieval (22/22 Top-3 in 11.61 ms).</p></div></div>
+                  <div class="j-item"><div class="j-num">04</div><div><h4>AI Hub Control Plane &amp; Multimodal Stack</h4><p>LAN gateway, live model board, autonomous coding agent, OpenAI <code>traceproxy</code>, Vision/Whisper media filter, ComfyUI &amp; Hunyuan3D.</p></div></div>
+                  <div class="j-item"><div class="j-num">05</div><div><h4>Single-GPU 14B Tuning &amp; 27B MTP + gpu-unlock</h4><p>vLLM <code>0.82</code> saves 2,402 MiB; Qwen3.8-27B built-in MTP <code>n=3</code> reaches 83.9 tok/s (+119%) and 128K hits 53.0–63.5 tok/s.</p></div></div>
+                  <div class="j-item"><div class="j-num">06</div><div><h4>3× RTX 3090 VBIOS AS41, VFIO PCIe P2P &amp; NCCL</h4><p>Flashed ASUS SLOT7 VBIOS for 32 GiB BAR1, verified 6/6 P2P links (24.71 GB/s), reached 80.72 / 70.26 tok/s + automated <code>gpu-manager</code>.</p></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- WINDOW 08: NEUTRAL PRACTICAL EXAMPLES & ANIMATED ACCORDION FAQ -->
+        <section id="win-faq" class="cad-window reveal">
+          <div class="win-titlebar">
+            <div class="win-title-left">
+              <span class="win-index">WIN.08</span>
+              <h3 class="win-heading" data-i18n="win08">08 // ПРАКТИКА — FAQ И УНИВЕРСАЛЬНЫЕ ПРИМЕРЫ ЗАПРОСОВ</h3>
+            </div>
+            <div class="win-controls">
+              <button class="win-ctrl-btn" data-win-shade type="button" aria-expanded="true">—</button>
+              <button class="win-ctrl-btn" data-win-modal type="button">⤢</button>
+              <button class="win-ctrl-btn min-dock" data-win-min type="button">_</button>
+            </div>
+          </div>
+          <div class="win-body-shell">
+            <div class="win-body-inner">
+              <div class="win-body">
+                <div class="acc-list">
+                  <div class="acc-item open">
+                    <button class="acc-trigger" type="button" aria-expanded="true">
+                      <span>Universal Example: How does a local LLM query live ERP / warehouse stock safely?</span>
+                      <span class="acc-chevron">▸</span>
+                    </button>
+                    <div class="acc-panel"><div class="acc-panel-inner"><div class="acc-content">
+                      <strong>Developer / Operator:</strong> "How many Kingston NVMe SSDs are available right now?" →
+                      <strong>Assistant:</strong> "Which capacity — 1 TB or 2 TB?" →
+                      <strong>Operator:</strong> "2 TB, check North and Central warehouses." →
+                      <strong>Assistant:</strong> "As of 12:00 UTC: North has <strong>14 free units</strong> (18 in stock − 4 reserved), Central has <strong>0</strong>."<br />
+                      The LLM parses intent and calls a read-only MCP/API tool; deterministic Python/Node code computes <code>stock − reserve</code>, separates confirmed <code>0</code> from missing rows (<code>unknown</code>), and falls back to a timestamped snapshot if the database is offline.
+                    </div></div></div>
+                  </div>
+
+                  <div class="acc-item">
+                    <button class="acc-trigger" type="button" aria-expanded="false">
+                      <span>How did you unlock 6-direction PCIe P2P on 3× RTX 3090 without NVLink on Supermicro H12SSL-i?</span>
+                      <span class="acc-chevron">▸</span>
+                    </button>
+                    <div class="acc-panel"><div class="acc-panel-inner"><div class="acc-content">
+                      By passing all three RTX 3090 cards into a <strong>QEMU/KVM Q35 + OVMF + VFIO</strong> Linux VM with a 256 GiB MMIO64 aperture, <strong>32 GiB BAR1 (Resizable BAR)</strong> enabled on every card (after updating one ASUS TUF card from VBIOS <code>AS15</code> to <code>AS41</code>), the open NVIDIA kernel module <code>610.57.04</code> (aikitoria), and <code>NCCL_P2P_LEVEL=SYS</code>. All 6 directional <code>owner_verify</code> checks passed with 0 errors and NCCL AllReduce jumped from <strong>3.14 GB/s to 24.71 GB/s (7.9×)</strong>.
+                    </div></div></div>
+                  </div>
+
+                  <div class="acc-item">
+                    <button class="acc-trigger" type="button" aria-expanded="false">
+                      <span>When should I pick Layer Split vs Tensor Parallelism + NCCL on 3 GPUs?</span>
+                      <span class="acc-chevron">▸</span>
+                    </button>
+                    <div class="acc-panel"><div class="acc-panel-inner"><div class="acc-content">
+                      Use <strong>Tensor Parallelism + NCCL</strong> when you have working PCIe P2P and want maximum generation speed across 16K–128K contexts (<strong>80.72 tok/s</strong> at 16K, <strong>70.26 tok/s</strong> at 128K — +95.9% over Layer Split). Use <strong>Layer Split</strong> on bare-metal hosts without P2P or when you need quantized <code>q8_0</code> KV cache and shorter cold TTFT at 128K (<code>51.98 s</code> vs <code>79.99 s</code>).
+                    </div></div></div>
+                  </div>
+
+                  <div class="acc-item">
+                    <button class="acc-trigger" type="button" aria-expanded="false">
+                      <span>How do I get +82%..+119% speedup on Qwen3.8-27B on a single RTX 3090 with zero extra downloads?</span>
+                      <span class="acc-chevron">▸</span>
+                    </button>
+                    <div class="acc-panel"><div class="acc-panel-inner"><div class="acc-content">
+                      Pass <code>--spec-type draft-mtp --spec-draft-n-max 3</code> to <code>llama-server</code>. Qwen3.5/3.8 GGUF files already embed the <code>blk.64.nextn.*</code> Multi-Token Prediction head, lifting short code generation from 38.5 to <strong>70.2 tok/s</strong> and JSON tool calls from 38.3 to <strong>83.9 tok/s</strong> within ~21.8 GiB VRAM.
+                    </div></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- BOTTOM CHROME BAR + VECTOR ORCHID CREST (2004 Uptown Gothic Signature) -->
+      <footer class="bottom-chrome">
+        <div>3X3090 AI LAB // SELF-HOSTED INFRASTRUCTURE ARCHIVE · <a href="https://github.com/sayomiyori">@SAYOMIYORI</a></div>
+
+        <a class="orchid-emblem" href="#hero" title="Uptown Gothic 2004 Homage — Back to top" aria-label="Back to top">
+          <svg width="46" height="40" viewBox="0 0 46 40" fill="none">
+            <path d="M23 22C17 11 7 12 9 21C11 27 19 26 23 22Z" fill="#e8a8c8" fill-opacity="0.86" stroke="#f5cfe0" stroke-width="1"/>
+            <path d="M23 22C29 11 39 12 37 21C35 27 27 26 23 22Z" fill="#e8a8c8" fill-opacity="0.86" stroke="#f5cfe0" stroke-width="1"/>
+            <path d="M23 21C18 6 28 6 23 21Z" fill="#f5cfe0" stroke="#ffffff" stroke-width="0.9"/>
+            <path d="M23 23C15 26 14 35 21 34C23 33 23 27 23 23Z" fill="#d67aa8" stroke="#f5cfe0" stroke-width="0.9"/>
+            <path d="M23 23C31 26 32 35 25 34C23 33 23 27 23 23Z" fill="#d67aa8" stroke="#f5cfe0" stroke-width="0.9"/>
+            <circle cx="23" cy="22" r="3.2" fill="#d49b35" stroke="#fff3c4" stroke-width="1"/>
+          </svg>
+        </a>
+
+        <div style="text-align:right">
+          <a href="https://github.com/sayomiyori/3x3090-ai-lab/blob/main/README.md">EN</a> ·
+          <a href="https://github.com/sayomiyori/3x3090-ai-lab/blob/main/README.ru.md">RU</a> ·
+          <a href="https://github.com/sayomiyori/3x3090-ai-lab/blob/main/docs/i18n/README.zh-CN.md">中文</a> ·
+          <a href="https://github.com/sayomiyori/3x3090-ai-lab/blob/main/docs/i18n/README.es.md">ES</a> ·
+          <a href="llms.txt">LLMS.TXT</a>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ANIMATED MODAL DEEP-DIVE WINDOW -->
+  <div id="modal-backdrop" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-window">
+      <div class="win-titlebar">
+        <div class="win-title-left">
+          <span class="win-index">INSPECT</span>
+          <h3 id="modal-title" class="win-heading">TELEMETRY INSPECTOR</h3>
+        </div>
+        <div class="win-controls">
+          <button id="modal-close" class="win-ctrl-btn min-dock" type="button" aria-label="Close modal">✕</button>
+        </div>
+      </div>
+      <div class="win-body">
+        <p id="modal-desc" style="margin:0;font-size:13.8px;line-height:1.65;color:var(--text-main);white-space:pre-line"></p>
+        <pre id="modal-cmd" class="modal-code-box"></pre>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap">
+          <button id="modal-copy" class="cyber-btn" type="button">[ COPY TEXT / CLI ]</button>
+          <a id="modal-link" class="cyber-btn primary" href="https://github.com/sayomiyori/3x3090-ai-lab" target="_blank" rel="noopener">[ OPEN FULL DOC → ]</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

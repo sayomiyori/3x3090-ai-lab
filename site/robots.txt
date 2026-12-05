@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sayomiyori.github.io/3x3090-ai-lab/sitemap.xml
