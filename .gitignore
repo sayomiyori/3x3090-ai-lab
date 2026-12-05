@@ -36,6 +36,7 @@
 !/site/app.js
 !/site/robots.txt
 !/site/sitemap.xml
+!/site/og-card.png
 
 # Публикуемые компоненты LocalLLM
 !/local-llm/

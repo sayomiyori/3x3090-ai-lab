@@ -80,3 +80,14 @@ Node.js 20+ MCP server connecting local AI agents to 1C:Enterprise 8 via Standar
 ## 6. Dynamic 3-GPU Live Switcher (`local-llm/gpu-manager`)
 
 Switches safely between Production Split Layout (`GPU 0`: 14B 1C Manager, `GPU 1`: 27B Coder, `GPU 2`: ComfyUI/Hunyuan3D) and 3-GPU VFIO Q35 VM NCCL Flash Next (`16K / 64K / 128K`). Uses signed `plan -> apply` requests with UUID idempotency, queue checks, `vm/all-pairs` 6-direction `owner_verify`, UUID verification on host restore, and automatic rollback (11 unit tests pass offline).
+
+## 7. Niche Troubleshooting, TPS Tuning & Exact Error Fixes Index
+
+- **PCIe P2P without NVLink (`nvidia-smi topo -p2p` = `CNS`, `cuDeviceCanAccessPeer` = `0`, Linux `IOMMU`)**: Bare-metal EPYC H12SSL-i blocks peer access with stock driver 580.178.04. Fix: QEMU/KVM Q35 + OVMF + VFIO VM (256 GiB MMIO64), 32 GiB BAR1 (ReBAR) on all 3 RTX 3090 GPUs, `aikitoria` open kernel module `610.57.04`, `NCCL_P2P_LEVEL=SYS`, `GGML_CUDA_P2P=1` -> 24.71 GB/s NCCL AllReduce (7.9x over SHM).
+- **`mapping of buffer object failed` in `cudaDeviceEnablePeerAccess` / NCCL `CUDA error 205`**: Triggered when one RTX 3090 has a 256 MiB BAR1 cap (`ASUS TUF OC` VBIOS `AS15`). Flashing official `AS41` unlocks 32 GiB BAR1 and resolves all 6 directional peer writes (`NCCL_CUMEM_ENABLE=0` bypasses SHM error 205 prior to flashing).
+- **`model has unused tensor blk.64.nextn.*` in llama.cpp (Boost tokens per second / TPS)**: Pass `--spec-type draft-mtp --spec-draft-n-max 3 --flash-attn on` to unlock built-in MTP speculative decoding on Qwen3.5/3.8 GGUFs (+82% to +119% TPS without any external draft model).
+- **Zagitta `gpu-unlock` on RTX 3090 (`initramfs`, `350 W`)**: Loads before NVIDIA driver via GRUB `gpu_unlock.targets=all`; yields +6.9% prefill throughput on 101K prompts (`781.4 -> 835.6 tok/s`).
+- **vLLM `FP8 KV` cache fails on RTX 3090 (`SM 8.6`)**: Triton does not support FP8 KV cache on SM 8.6 and FlashInfer requires `nvcc`. Use FP16 KV + Flash Attention + `--enable-prefix-caching` + `--gpu-memory-utilization 0.82` (frees 2,402 MiB VRAM at 30/30 accuracy).
+- **Open WebUI `num_ctx` truncation & `prompt is too long`**: Leave the UI `num_ctx` toggle off (it defaults to `2048`), configure `DEFAULT_NUM_CTX` and `CONTEXT_COMPACTION_TOKEN_THRESHOLD` in Docker Compose `.env`, and use `context-plaque.user.js` + `bench_context_guard.py`.
+- **Safe LAN exposure without binding `0.0.0.0`**: Keep llama.cpp / vLLM / Open WebUI on `127.0.0.1` and expose selectively to one LAN workstation IPv4 via user `systemd-socket-proxyd` + `UFW`.
+- **Homelab / Self-Hosted LLM stack summary**: Ubuntu 24.04 LTS, systemd user units with GPU UUID pinning, `ai-hub` control plane (`traceproxy`, `lab-model`, `ailab-agent`), `tools/codex2owui.py`, `docs/diagnostics/openwebui-errors-ru.md`, and `docs/glossary.md` / `docs/glossary-ru.md`.

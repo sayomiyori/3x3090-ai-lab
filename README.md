@@ -50,9 +50,9 @@
 
 ---
 
-**3x3090 AI Lab** is an open, hardware-verified engineering log and production toolkit for building a **self-hosted 3× RTX 3090 (72 GiB VRAM) local AI server** on **Ubuntu 24.04 + AMD EPYC 7543 + Supermicro H12SSL-i**.
+**3x3090 AI Lab** is an open, hardware-verified **self-hosted LLM & homelab AI server** blueprint and production toolkit running **3× RTX 3090 (72 GiB VRAM)** on **Ubuntu 24.04 + AMD EPYC 7543 + Supermicro H12SSL-i**.
 
-It documents the complete real-world path — from bare-metal Ubuntu setup, **ERP / 1C:Enterprise 8 MCP integration (OData + COM)**, **Open WebUI** developer & operations workspaces, and **Hybrid Qdrant RAG**, all the way to flashing an **ASUS TUF RTX 3090 VBIOS (`AS15 → AS41`)** for **32 GiB ReBAR**, unlocking **6-direction PCIe P2P without NVLink in a QEMU/KVM VFIO Q35 VM (`24.71 GB/s` NCCL AllReduce — 7.9× over SHM)**, and running **Qwen3.8 Flash Next (93.67 GB MoE)** with **llama.cpp Tensor Parallelism + NCCL** at **80.72 tok/s (16K)** and **70.26 tok/s (128K)**.
+It documents the complete real-world path to maximize **tokens per second (TPS)** and reliability — from bare-metal Ubuntu setup, **ERP / 1C:Enterprise 8 MCP integration (OData + COM + BSL HTTP service)**, **Open WebUI** coding & multimodal workspaces (`num_ctx`, Context Compaction, Vision, `faster-whisper`), and **Hybrid Qdrant RAG** (`BM25 + MiniLM + RRF`), all the way to **Zagitta `gpu-unlock`** (`initramfs`, `350 W`), flashing an **ASUS TUF RTX 3090 VBIOS (`AS15 → AS41`)** for **32 GiB ReBAR**, unlocking **6-direction PCIe P2P without NVLink in a QEMU/KVM VFIO Q35 VM (`24.71 GB/s` NCCL AllReduce — 7.9× over SHM)**, and running **Qwen3.8 Flash Next (93.67 GB MoE)** with **llama.cpp Tensor Parallelism + Flash Attention + NCCL** at **80.72 tok/s (16K)** and **70.26 tok/s (128K)**.
 
 > [!TIP]
 > All throughput numbers, latencies, and VRAM peaks below come from repeatable runs on the physical `3× RTX 3090` server, paired with `62` offline unit and integration tests you can run on any laptop in seconds.
@@ -261,6 +261,23 @@ Everything is grouped by layer so you can jump straight to the configs, benchmar
 | <img src="assets/icons/docs.svg" width="18" height="18" align="absmiddle" alt="" /> **`docs/`** | Knowledge Base | Plain-language [`glossary.md`](docs/glossary.md) + deep reports: `benchmarks/`, `infrastructure/`, `assistants/`, `diagnostics/`, `i18n/` | [`docs/README.md`](docs/README.md) |
 | <img src="assets/icons/speed.svg" width="18" height="18" align="absmiddle" alt="" /> **`site/`** | Web Portal | Zero-dependency interactive GitHub Pages dashboard with live filterable charts, 3-GPU layout switcher, i18n, and JSON-LD SEO metadata | [`site/index.html`](site/index.html) |
 | <img src="assets/icons/folder.svg" width="18" height="18" align="absmiddle" alt="" /> **`archive/`** | History | Early 2-GPU `lan-hub/` snapshot preserved for reference | [`archive/README.md`](archive/README.md) |
+
+---
+
+## <img src="assets/icons/tools.svg" width="22" height="22" align="absmiddle" alt="" /> Niche Recipes, TPS Tuning &amp; Exact Error Fixes
+
+Quick reference for the most frequently searched self-hosted multi-GPU, TPS optimization, Open WebUI, vLLM, and 1C MCP issues verified on this server:
+
+| Topic / Exact Error | Verified Root Cause &amp; Working Fix | Source |
+| :--- | :--- | :--- |
+| **3× RTX 3090 without NVLink** (`nvidia-smi topo -p2p` = `CNS`, `cuDeviceCanAccessPeer` = `0` under Linux `IOMMU`) | Pass all 3 GPUs into a **QEMU/KVM Q35 + OVMF + VFIO** guest (256 GiB MMIO64), enable **32 GiB BAR1 (ReBAR)** on all 3 cards, load `aikitoria` open kernel module `610.57.04`, set `NCCL_P2P_LEVEL=SYS` + `GGML_CUDA_P2P=1` → **24.71 GB/s** AllReduce (7.9× SHM). | [`three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md) |
+| **`mapping of buffer object failed`** in `cudaDeviceEnablePeerAccess` / NCCL **`CUDA error 205`** | One card (`ASUS TUF OC`) shipped with VBIOS `AS15` capping BAR1 at `256 MiB`; flashing official `AS41` unlocked `32 GiB BAR1` and fixed 6/6 P2P directions (`NCCL_CUMEM_ENABLE=0` worked around SHM error 205 before flashing). | [`three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md) |
+| **`llama.cpp` warning: `model has unused tensor blk.64.nextn.*`** (Boost TPS without a draft model) | Qwen3.5/3.8 GGUFs ship a built-in MTP head. Pass `--spec-type draft-mtp --spec-draft-n-max 3` + `--flash-attn on` → **38.5 → 70.2 tok/s** code (+82%) and **38.3 → 83.9 tok/s** JSON tool calls (+119%). | [`llm-speed-27b.md`](docs/benchmarks/llm-speed-27b.md) |
+| **Zagitta `gpu-unlock` on RTX 3090** (Linux `initramfs`, `350 W`) | Loads before stock NVIDIA driver via GRUB `gpu_unlock.targets=all`; adds **+6.9%** heavy prefill TPS (`781.4 → 835.6 tok/s` at 101K tokens) with instant GRUB rollback. | [`long-context-27b.md`](docs/benchmarks/long-context-27b.md) |
+| **vLLM `FP8 KV` cache fails on RTX 3090 (`SM 8.6`)** &amp; VRAM headroom | Triton rejects FP8 KV cache on Ampere `SM 8.6` and FlashInfer requires `nvcc`. Keep FP16 KV + Flash Attention + `--enable-prefix-caching` + `--gpu-memory-utilization 0.82` → saves **2,402 MiB VRAM** at **30/30** accuracy. | [`tuning-manager-14b.md`](docs/benchmarks/tuning-manager-14b.md) |
+| **Open WebUI cuts context (`num_ctx` = `2048` / `prompt is too long`)** | Never toggle `num_ctx` manually in UI (defaults to `2048`). Set `DEFAULT_NUM_CTX` + `CONTEXT_COMPACTION_TOKEN_THRESHOLD` in `.env` / Docker Compose and monitor usage with `context-plaque.user.js`. | [`openwebui-coding/README.md`](openwebui-coding/README.md) |
+| **Expose loopback LLM / Open WebUI to one LAN PC safely** | Keep engines bound to `127.0.0.1` and bridge via user `systemd-socket-proxyd` + strict per-IPv4 `UFW` allow rule. | [`local-media.md`](docs/benchmarks/local-media.md) |
+| **Connect Local LLM to 1C:Enterprise 8 safely** (OData / COM / BSL) | Run [`onec-mcp`](onec-mcp/README.md) with `ONEC_MODE=readonly` (12 tools, sequential queue, `dryRun: true`, JSONL audit) + optional `HTTPService-ailab.bsl` for document posting. | [`onec-mcp/README.md`](onec-mcp/README.md) |
 
 ---
 

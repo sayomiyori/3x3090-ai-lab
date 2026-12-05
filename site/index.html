@@ -4,15 +4,22 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>3x3090 AI Lab — Self-Hosted 3× RTX 3090 AI Cluster, PCIe P2P + NCCL, MCP &amp; Benchmarks</title>
-  <meta name="description" content="Hardware-verified 3x RTX 3090 (72 GiB VRAM) self-hosted AI server on Ubuntu 24.04 &amp; Supermicro H12SSL-i: 6-direction PCIe P2P without NVLink (24.71 GB/s NCCL), llama.cpp Tensor Parallelism (80.72 tok/s), Qwen3.8-27B built-in MTP (83.9 tok/s), ERP/1C MCP server, Open WebUI, Qdrant Hybrid RAG, and full beginner-to-senior technical glossary." />
-  <meta name="keywords" content="3x RTX 3090, local LLM, PCIe P2P without NVLink, NCCL AllReduce, llama.cpp tensor parallelism, ReBAR 32GB BAR1, ASUS TUF RTX 3090 VBIOS AS41, VFIO Q35 passthrough, Supermicro H12SSL-i, AMD EPYC 7543, Qwen3.8 Flash Next, MTP speculative decoding, Zagitta gpu-unlock, vLLM AWQ, Open WebUI, MCP server, Qdrant Hybrid RAG" />
+  <meta name="description" content="Hardware-verified 3x RTX 3090 (72 GiB VRAM) self-hosted LLM &amp; homelab AI server on Ubuntu 24.04 &amp; Supermicro H12SSL-i: 6-direction PCIe P2P without NVLink (24.71 GB/s NCCL), llama.cpp Tensor Parallelism &amp; Flash Attention (80.72 tokens per second), Qwen3.8-27B built-in MTP (83.9 tok/s), Zagitta gpu-unlock, vLLM prefix caching, 1C:Enterprise MCP, Open WebUI coding setup, and Qdrant Hybrid RAG." />
+  <meta name="keywords" content="3x RTX 3090, local AI server, self-hosted LLM, homelab, tokens per second, TPS optimization, PCIe P2P without NVLink, NCCL AllReduce, NCCL_P2P_LEVEL=SYS, NCCL_CUMEM_ENABLE=0, mapping of buffer object failed, cuDeviceCanAccessPeer, llama.cpp tensor parallelism, Flash Attention, ReBAR 32GB BAR1, ASUS TUF RTX 3090 VBIOS AS41, VFIO Q35 passthrough, IOMMU, Supermicro H12SSL-i, AMD EPYC 7543, Qwen3.8 Flash Next, MTP speculative decoding, unused tensor blk.64.nextn, Zagitta gpu-unlock initramfs 350W, vLLM AWQ prefix caching gpu-memory-utilization SM 8.6 FP8 KV, Open WebUI num_ctx Context Compaction prompt is too long, 1C Enterprise MCP OData COM BSL, Qdrant Hybrid RAG BM25 MiniLM RRF, systemd-socket-proxyd, ComfyUI" />
   <link rel="canonical" href="https://sayomiyori.github.io/3x3090-ai-lab/" />
+  <link rel="sitemap" type="application/xml" title="Sitemap" href="https://sayomiyori.github.io/3x3090-ai-lab/sitemap.xml" />
 
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="3x3090 AI Lab — 3× RTX 3090 Local AI Cluster &amp; Interactive Telemetry" />
-  <meta property="og:description" content="80.72 tok/s on 3× RTX 3090 via VFIO PCIe P2P + NCCL (24.71 GB/s, 7.9× SHM), 83.9 tok/s on 1× 3090 27B MTP, ERP/1C MCP, Hybrid Qdrant RAG &amp; plain-language AI glossary." />
+  <meta property="og:title" content="3x3090 AI Lab — 3× RTX 3090 Local AI Cluster, PCIe P2P + NCCL &amp; Live Benchmarks" />
+  <meta property="og:description" content="80.72 tok/s on 3× RTX 3090 via VFIO PCIe P2P + NCCL (24.71 GB/s, 7.9× SHM), 83.9 tok/s on 1× 3090 27B MTP, Zagitta gpu-unlock, 1C:Enterprise MCP, Open WebUI &amp; Hybrid Qdrant RAG." />
   <meta property="og:url" content="https://sayomiyori.github.io/3x3090-ai-lab/" />
+  <meta property="og:image" content="https://sayomiyori.github.io/3x3090-ai-lab/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="3x3090 AI Lab — 3× RTX 3090 Local AI Server &amp; Live Benchmarks" />
+  <meta name="twitter:description" content="Hardware-verified 3× RTX 3090 PCIe P2P without NVLink (24.71 GB/s NCCL), 80.72 tok/s Flash Next, 83.9 tok/s 27B MTP, 1C MCP &amp; Qdrant Hybrid RAG." />
+  <meta name="twitter:image" content="https://sayomiyori.github.io/3x3090-ai-lab/og-card.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,10 +35,65 @@
         "name": "3x3090 AI Lab",
         "url": "https://sayomiyori.github.io/3x3090-ai-lab/",
         "codeRepository": "https://github.com/sayomiyori/3x3090-ai-lab",
+        "image": "https://sayomiyori.github.io/3x3090-ai-lab/og-card.png",
         "programmingLanguage": ["Python", "JavaScript", "Shell", "1C Enterprise BSL"],
         "operatingSystem": "Ubuntu 24.04 LTS, Linux, Windows",
-        "description": "Self-hosted 3x RTX 3090 (72 GiB VRAM) local AI cluster toolkit with PCIe P2P + NCCL VFIO switcher, llama.cpp Tensor Parallelism & MTP benchmarks, ERP/1C MCP server, Open WebUI workspace, Qdrant Hybrid RAG, and plain-language engineering glossary.",
+        "description": "Self-hosted 3x RTX 3090 (72 GiB VRAM) local AI cluster toolkit with PCIe P2P + NCCL VFIO switcher, llama.cpp Tensor Parallelism & MTP benchmarks, Zagitta gpu-unlock, vLLM 14B tuning, 1C:Enterprise 8 MCP server, Open WebUI workspace, Qdrant Hybrid RAG, and plain-language glossary.",
         "author": { "@type": "Person", "name": "sayomiyori", "url": "https://github.com/sayomiyori" }
+      },
+      {
+        "@type": "TechArticle",
+        "headline": "3x RTX 3090 Local AI Server: PCIe P2P without NVLink (24.71 GB/s NCCL), llama.cpp MTP & 1C MCP",
+        "url": "https://sayomiyori.github.io/3x3090-ai-lab/",
+        "image": "https://sayomiyori.github.io/3x3090-ai-lab/og-card.png",
+        "author": { "@type": "Person", "name": "sayomiyori" },
+        "proficiencyLevel": "Beginner to Expert",
+        "keywords": "3x RTX 3090, PCIe P2P without NVLink, NCCL_P2P_LEVEL=SYS, VFIO Q35, ReBAR 32GB BAR1, llama.cpp MTP speculative decoding, Zagitta gpu-unlock, vLLM SM 8.6, Open WebUI num_ctx, 1C Enterprise MCP, Qdrant Hybrid RAG"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How to enable PCIe P2P on 3x RTX 3090 without NVLink on Supermicro H12SSL-i (EPYC 7543)?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Pass all three RTX 3090 GPUs into a QEMU/KVM Q35 + OVMF + VFIO Linux VM with 256 GiB MMIO64 aperture and 32 GiB BAR1 (ReBAR) enabled on every card (flashing ASUS TUF VBIOS AS15 to AS41 fixes mapping of buffer object failed). Load aikitoria open kernel module 610.57.04 and set NCCL_P2P_LEVEL=SYS and GGML_CUDA_P2P=1: all 6 owner_verify checks pass and NCCL 2.27.5 AllReduce hits 24.71 GB/s (7.9x over SHM)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How to increase tokens per second (TPS) on Qwen3.8-27B on a single RTX 3090 without a draft model?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "If llama.cpp logs 'model has unused tensor blk.64.nextn.*', enable the built-in MTP head with --spec-type draft-mtp --spec-draft-n-max 3 and --flash-attn on. Decode rises from 38.5 to 70.2 tok/s (+82%) on code and 38.3 to 83.9 tok/s (+119%) on JSON tool calls. Adding Zagitta gpu-unlock in initramfs at 350 W adds +6.9% prefill speed on 101K prompts."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does vLLM FP8 KV cache fail on RTX 3090 (SM 8.6) and how to save VRAM?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Triton does not support FP8 KV cache on RTX 3090 Ampere SM 8.6 and FlashInfer requires nvcc. Use FP16 KV cache with Flash Attention, --enable-prefix-caching, and --gpu-memory-utilization 0.82 to save 2,402 MiB VRAM while keeping 30/30 accuracy."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How to prevent Open WebUI num_ctx from truncating context to 2048 or throwing prompt is too long?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Keep the UI num_ctx toggle disabled (it silently defaults to 2048). Set DEFAULT_NUM_CTX and CONTEXT_COMPACTION_TOKEN_THRESHOLD in Docker Compose .env and monitor live token fill with context-plaque.user.js."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How to connect a local LLM to 1C:Enterprise 8 via MCP and Hybrid Qdrant RAG safely?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Use onec-mcp over 1C OData or Windows COM bridge with ONEC_MODE=readonly by default, dryRun previews, and optional BSL HTTP-service for document posting; pair with Qdrant Hybrid RAG (BM25 + Multilingual MiniLM + RRF) achieving 22/22 Top-3 in 11.61 ms on CPU."
+            }
+          }
+        ]
       }
     ]
   }
@@ -497,6 +559,21 @@
         </section>
 
       </main>
+
+      <!-- Static Crawler / No-JS Benchmark & Niche Error Reference -->
+      <noscript>
+        <section style="padding:20px 22px;border-top:1px solid #465368;color:#dbe7f5;font-family:monospace;font-size:13px">
+          <h2>Verified 3x RTX 3090 Self-Hosted LLM Benchmarks &amp; Niche Fixes</h2>
+          <ul>
+            <li>3x RTX 3090 Qwen3.8 Flash Next (93.67 GB MoE, llama.cpp Tensor Parallel + NCCL 2.27 + Flash Attention + PCIe P2P without NVLink): 80.72 tok/s at 16K (TTFT 5.02 s), 75.30 tok/s at 64K (23.16 s), 70.26 tok/s at 128K (79.99 s, +95.9% vs Layer Split).</li>
+            <li>PCIe P2P without NVLink on Supermicro H12SSL-i (AMD EPYC 7543, Linux IOMMU, VFIO Q35 VM, 32 GiB BAR1 ReBAR, ASUS TUF VBIOS AS15 to AS41 fixing mapping of buffer object failed and cuDeviceCanAccessPeer 0, nvidia-smi topo -p2p CNS): NCCL_P2P_LEVEL=SYS reaches 24.71 GB/s (7.9x over 3.14 GB/s SHM; NCCL_CUMEM_ENABLE=0 avoids CUDA error 205 on SHM).</li>
+            <li>1x RTX 3090 Qwen3.8-27B Q5_K built-in MTP (--spec-type draft-mtp --spec-draft-n-max 3, resolving unused tensor blk.64.nextn): 38.5 to 70.2 tokens per second on code (+82%), 38.3 to 83.9 tok/s on JSON tool calls (+119%). Zagitta gpu-unlock (initramfs, 350 W) adds +6.9% prefill at 101K tokens.</li>
+            <li>vLLM 0.34.0 Qwen3-14B-AWQ on RTX 3090 SM 8.6: FP8 KV unsupported on Triton SM 8.6; FP16 KV + --enable-prefix-caching + --gpu-memory-utilization 0.82 saves 2,402 MiB VRAM at 30/30 accuracy.</li>
+            <li>Open WebUI coding workspace: disable UI num_ctx toggle (avoids 2048 truncation and prompt is too long), set DEFAULT_NUM_CTX and Context Compaction, use context-plaque.user.js and systemd-socket-proxyd for safe LAN access.</li>
+            <li>1C:Enterprise 8 MCP server (OData + Windows COM bridge + BSL HTTP-service, ONEC_MODE=readonly) and Qdrant Hybrid RAG (BM25 + Multilingual MiniLM + Reciprocal Rank Fusion: 22/22 Top-3 in 11.61 ms on CPU).</li>
+          </ul>
+        </section>
+      </noscript>
 
       <!-- BOTTOM CHROME BAR + VECTOR ORCHID CREST (2004 Uptown Gothic Signature) -->
       <footer class="bottom-chrome">

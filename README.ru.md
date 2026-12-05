@@ -50,9 +50,9 @@
 
 ---
 
-**3x3090 AI Lab** — открытый инженерный журнал и боевой набор инструментов по сборке и эксплуатации **локального AI-сервера на трёх RTX 3090 (72 ГиБ VRAM)** на базе **Ubuntu 24.04 + AMD EPYC 7543 + Supermicro H12SSL-i**.
+**3x3090 AI Lab** — открытый инженерный журнал и набор инструментов для **локального AI-сервера (homelab / self-hosted LLM) на трёх RTX 3090 (72 ГиБ VRAM)** на базе **Ubuntu 24.04 + AMD EPYC 7543 + Supermicro H12SSL-i**.
 
-Здесь по шагам зафиксирован реальный путь: от разметки NVMe и **интеграции с 1С:Предприятие 8 через MCP (OData + COM)**, чата менеджера в **Open WebUI**, покупательского виджета на витрине и **гибридного RAG на Qdrant**, до прошивки **VBIOS ASUS TUF RTX 3090 (`AS15 → AS41`)** ради **32 ГиБ ReBAR**, запуска **прямого PCIe P2P без NVLink в QEMU/KVM VFIO Q35 VM (`24,71 ГБ/с` в NCCL AllReduce — в 7,9× быстрее SHM)** и разгона **Qwen3.8 Flash Next (93,67 ГБ MoE)** с тензорным параллелизмом и NCCL до **80,72 ток/с (16K)** и **70,26 ток/с (128K)**.
+Здесь по шагам разобрана оптимизация **скорости генерации (TPS / tokens per second)** и эксплуатация всех слоёв: базовая сборка Ubuntu и `systemd`, **MCP-сервер для 1С:Предприятие 8 (OData + COM + HTTP-сервис BSL)**, настройка **Open WebUI** под код (`num_ctx`, Context Compaction, `context-plaque`) и медиа (`Vision + faster-whisper`), **гибридный RAG на Qdrant** (`BM25 + MiniLM + RRF`), разблокировка **Zagitta `gpu-unlock`** (`initramfs`, `350 W`), прошивка **VBIOS ASUS TUF RTX 3090 (`AS15 → AS41`)** ради **32 ГиБ ReBAR**, запуск **PCIe P2P без NVLink в QEMU/KVM VFIO Q35 VM (`24,71 ГБ/с` в NCCL AllReduce — в 7,9× быстрее SHM)** и разгон **Qwen3.8 Flash Next (93,67 ГБ MoE)** с тензорным параллелизмом, **Flash Attention** и **NCCL** до **80,72 ток/с (16K)** и **70,26 ток/с (128K)**.
 
 > [!TIP]
 > Все показатели скорости, задержек `TTFT` и пиков `VRAM` ниже получены в воспроизводимых прогонах на физическом стенде `3× RTX 3090`, а `62` модульных и интеграционных теста запускаются локально без видеокарт за несколько секунд.
@@ -259,6 +259,23 @@ cd onec-mcp && npm test
 | <img src="assets/icons/docs.svg" width="18" height="18" align="absmiddle" alt="" /> **`docs/`** | База знаний | Декодер терминов с нуля ([`glossary-ru.md`](docs/glossary-ru.md)) и отчёты: `benchmarks/`, `infrastructure/`, `assistants/`, `diagnostics/`, `i18n/` | [`docs/README.md`](docs/README.md) |
 | <img src="assets/icons/speed.svg" width="18" height="18" align="absmiddle" alt="" /> **`site/`** | Веб-дашборд | Интерактивный портал для GitHub Pages с живыми графиками, переключателем режимов GPU, мультиязычностью и JSON-LD SEO | [`site/index.html`](site/index.html) |
 | <img src="assets/icons/folder.svg" width="18" height="18" align="absmiddle" alt="" /> **`archive/`** | Архив | Ранняя версия `lan-hub/` на двух RTX 3090 (сохранена с историей Git) | [`archive/README.md`](archive/README.md) |
+
+---
+
+## <img src="assets/icons/tools.svg" width="22" height="22" align="absmiddle" alt="" /> Нишевые рецепты, оптимизация TPS и решения частых ошибок
+
+Сводка по самым популярным узким задачам при настройке локального LLM-сервера на RTX 3090, `llama.cpp`, `vLLM`, `Open WebUI`, `Qdrant RAG` и `1С MCP`:
+
+| Задача / точная ошибка | Проверенная причина и рабочее решение | Подробнее |
+| :--- | :--- | :--- |
+| **3× RTX 3090 без NVLink** (`nvidia-smi topo -p2p` = `CNS`, `cuDeviceCanAccessPeer` = `0` при `IOMMU`) | Проброс всех 3 карт в **QEMU/KVM Q35 + OVMF + VFIO** (окно MMIO64 `256 ГиБ`), **32 ГиБ BAR1 (ReBAR)** на каждой карте, открытый модуль `aikitoria 610.57.04`, `NCCL_P2P_LEVEL=SYS` + `GGML_CUDA_P2P=1` → **24,71 ГБ/с** AllReduce (7,9× к SHM). | [`three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md) |
+| **`mapping of buffer object failed`** в `cudaDeviceEnablePeerAccess` / **`CUDA error 205`** в NCCL | На карте `ASUS TUF OC` стоял заводской VBIOS `AS15` с лимитом BAR1 `256 МиБ`. Прошивка официального `AS41` открыла `32 ГиБ BAR1` и починила все 6 направлений P2P (для SHM до прошивки помогал `NCCL_CUMEM_ENABLE=0`). | [`three-3090-flash-next.md`](docs/benchmarks/three-3090-flash-next.md) |
+| **Лог `llama.cpp`: `model has unused tensor blk.64.nextn.*`** (разгон TPS без драфт-модели) | В GGUF Qwen3.5/3.8 уже вшита голова MTP. Флаги `--spec-type draft-mtp --spec-draft-n-max 3 --flash-attn on` поднимают скорость с **38,5 → 70,2 ток/с** на коде (+82%) и **38,3 → 83,9 ток/с** на JSON (+119%). | [`llm-speed-27b.md`](docs/benchmarks/llm-speed-27b.md) |
+| **Анлок RTX 3090 (`Zagitta gpu-unlock`, `initramfs`, `350 W`)** | Стартует из `initramfs` до драйвера NVIDIA (`gpu_unlock.targets=all`); даёт **+6,9%** к тяжёлому prefill (`781,4 → 835,6 ток/с` на 101K токенов) с откатом одной строкой в GRUB. | [`long-context-27b.md`](docs/benchmarks/long-context-27b.md) |
+| **vLLM: `FP8 KV` не работает на RTX 3090 (`SM 8.6`)** + экономия VRAM | На Ampere `SM 8.6` Triton не поддерживает FP8 KV-кеш, а FlashInfer требует `nvcc`. Рабочий профиль: FP16 KV + Flash Attention + `--enable-prefix-caching` + `--gpu-memory-utilization 0.82` → **−2 402 МиБ VRAM** при **30/30** точности. | [`tuning-manager-14b.md`](docs/benchmarks/tuning-manager-14b.md) |
+| **Open WebUI режет контекст (`num_ctx` = `2048` / `prompt is too long`)** | Не включайте тумблер `num_ctx` в интерфейсе (он сбрасывает окно на `2048`). Задавайте `DEFAULT_NUM_CTX` и `CONTEXT_COMPACTION_TOKEN_THRESHOLD` в `.env` / Docker Compose и следите за полосой `context-plaque.user.js`. | [`openwebui-coding/README.md`](openwebui-coding/README.md) |
+| **Доступ к локальной LLM по LAN для одного ПК без открытия портов наружу** | Оставляйте движки на `127.0.0.1`, а доступ прокидывайте через `systemd-socket-proxyd` и правило `UFW` только для конкретного IPv4. | [`local-media.md`](docs/benchmarks/local-media.md) |
+| **Безопасное подключение локальной LLM к 1С:Предприятие 8** (OData / COM / BSL) | Сервер [`onec-mcp`](onec-mcp/README.md) с режимом `ONEC_MODE=readonly` по умолчанию (12 инструментов, очередь вызовов, `dryRun: true`, аудит JSONL) + `HTTPService-ailab.bsl` для проведения. | [`onec-mcp/README.md`](onec-mcp/README.md) |
 
 ---
 
