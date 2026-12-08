@@ -148,7 +148,7 @@ A 35B MoE with ~3B active parameters and a 20B n-gram table (engram) that lives 
 | TTFT, short prompt | 185–315 ms |
 | TTFT, ~1 200-word prompt (needle) | 760 ms |
 | VRAM for the model | 20.6 of 24 GiB |
-| Stage 1: MTP `n=2` — working-set average (json, code, tool, catalog, ctx) | 122 → **163 tok/s (+33 %)**, tool call up to **186 tok/s** |
+| Stage 1: MTP `n=2` on weights with the updated head — working-set average (json, code, tool, catalog, ctx) | 122 → **185 tok/s (+52 %)**, tool call up to **202 tok/s** |
 
 ---
 
