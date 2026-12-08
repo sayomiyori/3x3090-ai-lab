@@ -157,7 +157,9 @@ A 35B MoE with ~3B active parameters and a 20B n-gram table (engram) that lives 
 | Stage 7: DFlash 2 (code +35 %) and MTP+ngram combo | general mode **213 tok/s**, code mode 304 tok/s |
 | Stage 8: Strata engine (alesha-pro fork) on the same weights | **274.9 tok/s working average (+49 % over llama.cpp)**, code 409, 245K depth — 194 tok/s |
 | Stage 9: Seppia engine + SealKV | prefill **~7.1K tok/s** and TTFT 54–95 ms — best on the rig; short answers slower than Strata; depth crash before GPU reset |
-| Stage 10: long-form generation (900–1500 tokens) | **seppia DFlash2 — 391–415 tok/s** (llama 181, Strata 272); the "700+" chat claims decoded: short answers vs long generations |
+| Stage 10: long-form generation (900-1500 tokens) | **seppia DFlash2 - 391-415 tok/s** (llama 181, Strata 272); the "700+" chat claims decoded: short answers vs long generations |
+| Stage 11: suffix corpus from codex histories (4.8M tokens) | 36.7 MiB corpus, auto-loaded by the server; UI via SSH tunnel |
+| Stage 12: depths 256K/512K/1M (seppia seal2 + DFlash2) | **256K: 189-210 tok/s, needles found**; 512K/1M - nondeterministic sm_86 kernel crashes (beta) |
 
 ---
 
