@@ -151,6 +151,7 @@ A 35B MoE with ~3B active parameters and a 20B n-gram table (engram) that lives 
 | Stage 1: MTP `n=2` on weights with the updated head — working-set average (json, code, tool, catalog, ctx) | 122 → **185 tok/s (+52 %)**, tool call up to **202 tok/s** |
 | Stage 2: 128K context (ubatch 1024 + KV `q8_0`) — ~79K-token needle found | prefill **~4.5K tok/s**, VRAM 23.9 of 24 GiB |
 | Stage 3: engram Q8_0 via `--ple` — table precision raised to BF16 level | decode within noise, 7/7 checks |
+| Stage 4: GSQ-RCO IQ3_XXS (14 GB on GPU) — 256K window, ~190K-token needle found | decode within noise, VRAM 21.7 of 24 GiB |
 
 ---
 
