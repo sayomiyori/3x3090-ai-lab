@@ -156,6 +156,7 @@ A 35B MoE with ~3B active parameters and a 20B n-gram table (engram) that lives 
 | Stage 6: ubatch 2048 + V q4_0 — 245K-token needle found | short answers **213 tok/s (+75 % over stock)**, depth 103 tok/s |
 | Stage 7: DFlash 2 (code +35 %) and MTP+ngram combo | general mode **213 tok/s**, code mode 304 tok/s |
 | Stage 8: Strata engine (alesha-pro fork) on the same weights | **274.9 tok/s working average (+49 % over llama.cpp)**, code 409, 245K depth — 194 tok/s |
+| Stage 9: Seppia engine + SealKV | prefill **~7.1K tok/s** and TTFT 54–95 ms — best on the rig; short answers slower than Strata; depth crash before GPU reset |
 
 ---
 
