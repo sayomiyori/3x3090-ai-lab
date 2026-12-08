@@ -12,6 +12,7 @@ All technical reports, hardware benchmarks, deployment guides, and diagnostics a
 | :--- | :--- | :--- |
 | [`three-3090-flash-next.md`](benchmarks/three-3090-flash-next.md) | 3× RTX 3090 · EPYC 7543 · H12SSL-i · VFIO Q35 · NCCL 2.27 | **80.72 / 75.30 / 70.26 tok/s** (16K–128K), **24.71 GB/s** PCIe P2P AllReduce (7.9× SHM), ASUS VBIOS `AS15 → AS41` |
 | [`llm-speed-27b.md`](benchmarks/llm-speed-27b.md) | 1× RTX 3090 · llama.cpp · Qwen3.8-27B Q5_K | Built-in **MTP `n=3`**: **38.5 → 70.2 tok/s** code (+82%), **38.3 → 83.9 tok/s** tool call (+119%) |
+| [`qwen4-35b-stock.md`](benchmarks/qwen4-35b-stock.md) | 1× RTX 3090 · llama.cpp b13004 · Qwen4-35B-A3B `UD-IQ4_XS` | Stock MoE run: **7/7** checks, **110–125 tok/s** decode, 760 ms TTFT at ~1,200-word prompt, 20.6 GiB VRAM |
 | [`long-context-27b.md`](benchmarks/long-context-27b.md) | 1× RTX 3090 · 128K ctx · Zagitta `gpu-unlock` | **53.0 tok/s** cold / **63.5 tok/s** warm at 101K input; **+6.9%** prefill (`835.6 tok/s`) |
 | [`tuning-manager-14b.md`](benchmarks/tuning-manager-14b.md) | 1× RTX 3090 · vLLM 0.34.0 · Qwen3-14B-AWQ | `--gpu-memory-utilization 0.82` frees **2,402 MiB** with **30/30** accuracy & 0.221 s p50 |
 | [`local-media.md`](benchmarks/local-media.md) | 1× RTX 3090 · ComfyUI v0.46.0 · PyTorch 2.9.1 | **FLUX.2 Klein** 4.1 s · **Z-Image Turbo** 6.1 s · **Wan 2.2** 10.1 s / 116.2 s |

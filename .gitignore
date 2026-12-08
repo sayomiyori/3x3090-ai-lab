@@ -103,6 +103,7 @@
 !/docs/benchmarks/tuning-manager-14b.md
 !/docs/benchmarks/local-media.md
 !/docs/benchmarks/knowledge-retrieval-pilot.md
+!/docs/benchmarks/qwen4-35b-stock.md
 !/docs/infrastructure/
 /docs/infrastructure/*
 !/docs/infrastructure/server-setup.md

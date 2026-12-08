@@ -137,6 +137,18 @@ All charts below are rendered directly from verified server measurements. For in
 
 </details>
 
+### 4. Single RTX 3090 — Qwen4-35B-A3B (UD-IQ4_XS): stock run
+
+A 35B MoE with ~3B active parameters and a 20B n-gram table (engram) that lives on SSD — the 4-bit quant sits entirely on one card. Stock config without MTP, llama.cpp b13004, 32 768 context, one slot. Methodology and upgrade plan: [`docs/benchmarks/qwen4-35b-stock.md`](docs/benchmarks/qwen4-35b-stock.md).
+
+| Check (December 8, 2026) | Result |
+| :--- | ---: |
+| Control set, 7 validator-backed checks | **7/7**, 3.3 s total |
+| Decode, short answers | **110–125 tok/s** |
+| TTFT, short prompt | 185–315 ms |
+| TTFT, ~1 200-word prompt (needle) | 760 ms |
+| VRAM for the model | 20.6 of 24 GiB |
+
 ---
 
 ## <img src="assets/icons/architecture.svg" width="22" height="22" align="absmiddle" alt="" /> System Architecture
