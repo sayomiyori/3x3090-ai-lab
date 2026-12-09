@@ -160,6 +160,7 @@ A 35B MoE with ~3B active parameters and a 20B n-gram table (engram) that lives 
 | Stage 10: long-form generation (900-1500 tokens) | **seppia DFlash2 - 391-415 tok/s** (llama 181, Strata 272); the "700+" chat claims decoded: short answers vs long generations |
 | Stage 11: suffix corpus from codex histories (4.8M tokens) | 36.7 MiB corpus, auto-loaded by the server; UI via SSH tunnel |
 | Stage 12: depths 256K/512K/1M (seppia seal2 + DFlash2) | **256K: 189-210 tok/s, needles found**; 512K/1M - nondeterministic sm_86 kernel crashes (beta) |
+| Stage 13: uncensored - alesha vs Unbound v1.1 | **Unbound: 208 tok/s on B-tree, 0/10 refusals, code compiles**; alesha - 140 tok/s, 1/10 |
 
 ---
 
