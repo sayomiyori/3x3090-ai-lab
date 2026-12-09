@@ -162,7 +162,8 @@ A 35B MoE with ~3B active parameters and a 20B n-gram table (engram) that lives 
 | Stage 12: depths 256K/512K/1M (seppia seal2 + DFlash2) | **256K: 189-210 tok/s, needles found**; 512K/1M - nondeterministic sm_86 kernel crashes (beta) |
 | Stage 13: uncensored - alesha vs Unbound v1.1 | **Unbound: 208 tok/s on B-tree, 0/10 refusals, code compiles**; alesha - 140 tok/s, 1/10 |
 | Stage 14: Unbound in the Strata fork — rig default | **code 404.5 / B-tree 410.3 tok/s, 0/10 refusals**; roles default/agent/chat → Unbound, assistant → stock |
-| Stage 15: Unbound on three engines | **short answers — Strata (code 404.5), long B-tree — seppia 507.6 tok/s**; llama 208; 0/10 refusals on all |
+| Stage 15: Unbound on three engines | **short answers - Strata (code 404.5), long B-tree - seppia 507.6 tok/s**; llama 208; 0/10 refusals on all |
+| Stage 17: 12-repo review | **11 real, quant-mind is 404**; Maya 155 tok/s (3.6x slower than seppia), Strata batch +6 % - single-card HBM bandwidth is the wall |
 
 ---
 
