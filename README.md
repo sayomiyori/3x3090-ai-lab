@@ -165,6 +165,7 @@ A 35B MoE with ~3B active parameters and a 20B n-gram table (engram) that lives 
 | Stage 15: Unbound on three engines | **short answers - Strata (code 404.5), long B-tree - seppia 507.6 tok/s**; llama 208; 0/10 refusals on all |
 | Stage 17: 12-repo review | **11 real, quant-mind is 404**; Maya 155 tok/s (3.6x slower than seppia), Strata batch +6 % - single-card HBM bandwidth is the wall |
 | Stage 18: three-card layer split | **8 streams - 829.5 tok/s** (431.8 on one card, 2.04x); single stream drops to 173.5 (MTP instead of DFlash2) |
+| Stage 20: their c1json harness | **their 1039 does not reproduce**: on their own prompts 400-554 copy-heavy, 205-217 free text; prefill 3.6-4.4k tok/s |
 
 ---
 
