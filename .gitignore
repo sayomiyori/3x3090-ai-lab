@@ -110,6 +110,7 @@
 !/docs/infrastructure/server-setup.md
 !/docs/infrastructure/chat-model-stack.md
 !/docs/infrastructure/manager-link-recovery.md
+!/docs/infrastructure/qwen4-baseline.md
 !/docs/assistants/
 /docs/assistants/*
 !/docs/assistants/catalog-assistant.md
