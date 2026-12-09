@@ -164,6 +164,7 @@ A 35B MoE with ~3B active parameters and a 20B n-gram table (engram) that lives 
 | Stage 14: Unbound in the Strata fork — rig default | **code 404.5 / B-tree 410.3 tok/s, 0/10 refusals**; roles default/agent/chat → Unbound, assistant → stock |
 | Stage 15: Unbound on three engines | **short answers - Strata (code 404.5), long B-tree - seppia 507.6 tok/s**; llama 208; 0/10 refusals on all |
 | Stage 17: 12-repo review | **11 real, quant-mind is 404**; Maya 155 tok/s (3.6x slower than seppia), Strata batch +6 % - single-card HBM bandwidth is the wall |
+| Stage 18: three-card layer split | **8 streams - 829.5 tok/s** (431.8 on one card, 2.04x); single stream drops to 173.5 (MTP instead of DFlash2) |
 
 ---
 
