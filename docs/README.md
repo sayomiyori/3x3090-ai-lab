@@ -17,6 +17,7 @@ All technical reports, hardware benchmarks, deployment guides, and diagnostics a
 | [`tuning-manager-14b.md`](benchmarks/tuning-manager-14b.md) | 1× RTX 3090 · vLLM 0.34.0 · Qwen3-14B-AWQ | `--gpu-memory-utilization 0.82` frees **2,402 MiB** with **30/30** accuracy & 0.221 s p50 |
 | [`local-media.md`](benchmarks/local-media.md) | 1× RTX 3090 · ComfyUI v0.46.0 · PyTorch 2.9.1 | **FLUX.2 Klein** 4.1 s · **Z-Image Turbo** 6.1 s · **Wan 2.2** 10.1 s / 116.2 s |
 | [`knowledge-retrieval-pilot.md`](benchmarks/knowledge-retrieval-pilot.md) | Qdrant In-Memory · FastEmbed · Ryzen 5 5600 | Hybrid BM25 + MiniLM RRF: **20/22 Top-1**, **22/22 Top-3** at **11.61 ms p95** |
+| [`minimax-h3-tela.md`](benchmarks/minimax-h3-tela.md) | 1× RTX 3090 · tela 0.5.18 · MiniMax-H3 INT8 ConvRot | First single-card pass: `sm_86` supported, INT8 DiT **21.0 GB resident in 5.7 s**, peak **20 292 MiB**, VAE encoder 256 tokens in **931 ms**; video render waits on a 2.62 GB decoder file |
 
 ## <img src="../assets/icons/server.svg" width="20" height="20" align="absmiddle" alt="" /> Infrastructure & Operations (`docs/infrastructure/`)
 
